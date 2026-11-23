@@ -1,0 +1,40 @@
+name: Publicar visor de Biomecánica I
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar archivos del visor
+        run: |
+          unzip -q Visor_RA_Biomecanica_I_Completo.zip -d site
+          test -s site/visor-ra-completo/index.html
+          test -s site/visor-ra-completo/assets/catalogo.js
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/visor-ra-completo
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
