@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Visor de Biomecánica I",
+  "short_name": "Biomecánica I",
+  "description": "Realidad aumentada para el texto guía de Biomecánica I.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c2232",
+  "theme_color": "#0c2232",
+  "icons": [{"src":"/visor-icon.svg","type":"image/svg+xml","sizes":"any","purpose":"any maskable"}]
+}
