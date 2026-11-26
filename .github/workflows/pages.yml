@@ -20,6 +20,8 @@ jobs:
       - name: Preparar archivos del visor
         run: |
           unzip -q Visor_RA_Biomecanica_I_Completo.zip -d site
+          cp -a refinamientos/. site/visor-ra-completo/
+          patch -d site/visor-ra-completo -p0 < refinamientos-visor.patch
           test -s site/visor-ra-completo/index.html
           test -s site/visor-ra-completo/assets/catalogo.js
       - uses: actions/upload-pages-artifact@v4

@@ -1,0 +1,58 @@
+# Visor de Biomecánica I
+
+Texto guía del Lic. Luis Fernando Castro Azúa, Universidad Nacional del Oriente. El catálogo incorpora las ilustraciones seleccionadas de las diez unidades del texto guía.
+
+## Abrir el visor
+
+1. Descomprime todo el ZIP.
+2. Abre `index.html` en el navegador y pulsa **Modo sin cámara** para consultar las ilustraciones y fichas.
+3. Para habilitar la cámara y la actividad 3D en una computadora con Python 3, ejecuta `python abrir_visor.py` dentro de la carpeta. En Windows también puedes usar `py abrir_visor.py`. El programa abre el navegador y muestra la dirección local.
+
+## Usar la cámara con la guía
+
+1. Pulsa **Abrir cámara** y concede permiso.
+2. Encuadra una ilustración del texto guía y espera a que aparezca el modelo sobre la página.
+3. Usa **Ver puntos** si quieres consultar las fichas.
+
+Para usar la cámara desde un celular, sirve la carpeta completa desde un sitio con HTTPS y abre esa dirección en el navegador del equipo. El lanzador de Python está pensado para la computadora donde se ejecuta. El reconocimiento se realiza en el navegador.
+
+En las ilustraciones anatómicas, **Ver modelo 3D** abre una geometría que puedes girar arrastrando, acercar con dos dedos e inspeccionar desde las vistas frontal, lateral, posterior y superior. Toca una estructura para identificarla. Al detectar esas ilustraciones con la cámara, se muestra el modelo anclado a la página. Puedes cambiar a las fichas con **Ver puntos**.
+
+Los modelos muestran anatomía de referencia. En las láminas de movimiento, complementan la ilustración que muestra la postura o el gesto. Los gráficos y mapas conservan sus puntos interactivos. La página 78 también incluye el ejercicio numérico de momentos del piloto.
+
+## Material y pruebas
+
+
+El seguimiento en vivo con el teléfono y el libro impreso se comprueba en condiciones de aula.
+
+El paquete incluye localmente MindAR 1.2.5 y Three.js r147 con sus licencias en `vendor/`.
+
+## Atribución de los modelos 3D
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+
+[Fuente y licencia](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) · [Datos originales](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html)
+
+Adaptaciones realizadas para el visor. Se seleccionaron estructuras de los archivos IS-A y PART-OF v4.0, se convirtieron las unidades y los ejes, se simplificaron algunas mallas y se añadieron materiales y nombres en español.
+
+## Movimientos biomecánicos
+
+Abre un modelo y elige su movimiento. Puedes reproducirlo, pausarlo o recorrerlo con el control deslizante. En la página 100, **Asa de bomba** orienta el modelo de perfil y señala el movimiento anterior y superior del esternón. **Asa de balde** orienta el modelo de frente y señala la expansión lateral de las costillas. El modo combinado muestra ambos. Las animaciones son esquemas didácticos cualitativos y sus amplitudes no representan mediciones clínicas.
+
+## Cámara AR automática
+
+Pulsa **Abrir cámara** y encuadra una ilustración del texto guía. La cámara elige el contenido y lo ancla a la imagen que reconoce. En **Modo sin cámara** se puede buscar una ilustración por unidad. El catálogo excluye mapas de contenidos, tablas y gráficas independientes; las ilustraciones repetidas comparten objetivo.
+
+El personaje con textura que se usa para estudiar la marcha, el trote y la carrera procede de [Locomotion collection · Sam](https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f), Innerscene, adaptado de MakeHuman, CC0. El archivo se adaptó para reducir el peso de las texturas y se añadieron indicadores didácticos de contacto. Los modelos de extremidades muestran los segmentos completos del lado derecho y grupos musculares seleccionados del atlas BodyParts3D.
+
+## Refinamiento anatómico
+
+Los modelos de tórax incorporan materiales diferenciados para hueso, cartílago, músculo y pulmón. En las escenas de ventilación, los extremos costales de los cartílagos acompañan a las costillas y sus extremos mediales al esternón. El diafragma desciende y su cúpula se aplana durante la inspiración. Las amplitudes respiratorias se ajustaron para la enseñanza y son cualitativas.
+
+El selector **Estructuras visibles** permite aislar el esqueleto o los tejidos blandos, según la ilustración. Se incorporaron las cuatro piezas musculares del manguito rotador, el braquial y el braquiorradial en el miembro superior, y los isquiotibiales, el sóleo y el fibular largo en el inferior. Las inserciones próximas al codo, la rodilla y el tobillo siguen una deformación didáctica cuando gira el segmento correspondiente.
+
+Los cinco lóbulos pulmonares proceden de [Z-Anatomy / Lluís Vinent Juanico y colaboradores](https://github.com/LluisV/Z-Anatomy/blob/PC-Version/Resources/Models/FBX/VisceralSystem100.fbx) mediante la [adaptación GLB de Allied Health Exam](https://alliedhealthexam.com/anatomy/viewer?model=lungs). Se simplificaron las superficies, se ajustaron al espacio de la caja torácica del atlas, se cambiaron materiales y se tradujeron los rótulos. El archivo `assets/modelos/lobulos-pulmonares.glb` y su adaptación visual se distribuyen bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+## Cinemática de marcha y carrera
+
+La marcha usa un ciclo de la cinemática de referencia [Gait2392](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Gait2392_Simbody) de OpenSim, y la carrera usa un ciclo de [Hamner, Seth y Delp](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Hamner). Los intervalos de apoyo se obtuvieron de las señales de fuerza vertical de los ensayos (umbral de 20 N). Los ángulos se remuestrearon y adaptaron al personaje para mostrar los gestos en el sitio, en bucle y a velocidad de estudio. El braceo en marcha y el ciclo de trote son ilustrativos. Los marcadores señalan contacto cualitativo y no indican magnitud de carga.

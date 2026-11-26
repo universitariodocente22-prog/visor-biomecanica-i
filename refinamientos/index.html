@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visor · Biomecánica I</title>
+  <link rel="stylesheet" href="styles.css?v=detalle-1">
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./vendor/CSS3DRenderer.js"}}
+  </script>
+  <script defer src="assets/catalogo.js?v=auto-2"></script>
+  <script defer src="assets/modelos.js?v=auto-2"></script>
+  <script defer src="assets/movimientos.js?v=auto-2"></script>
+  <script defer src="visor.js?v=detalle-1"></script>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <p class="course">Universidad Nacional del Oriente · Fisioterapia y Kinesiología</p>
+    <h1>Visor de Biomecánica I</h1>
+    <p>Texto guía del Lic. Luis Fernando Castro Azúa</p>
+  </header>
+  <nav class="mode-tabs" aria-label="Modo del visor">
+    <button type="button" id="mode-camera" aria-pressed="true">Cámara AR</button>
+    <button type="button" id="mode-study" aria-pressed="false">Modo sin cámara</button>
+  </nav>
+  <nav id="filters" class="filters" hidden aria-label="Navegar por el texto guía">
+    <label for="unit">Unidad<select id="unit"></select></label>
+    <label for="figure">Imagen<select id="figure"></select></label>
+  </nav>
+  <div class="workspace">
+    <section class="view" aria-labelledby="image-title">
+      <div class="view-heading">
+        <p id="locator"></p>
+        <h2 id="image-title">Escanea una ilustración</h2>
+      </div>
+      <div class="canvas">
+        <div id="camera-idle" class="camera-idle">
+          <svg aria-hidden="true" viewBox="0 0 80 64" fill="none" width="72" height="58"><path d="M7 20V8h14M59 8h14v12M73 44v12H59M21 56H7V44" stroke="currentColor" stroke-width="3"/><rect x="23" y="22" width="34" height="23" rx="4" stroke="currentColor" stroke-width="2"/><circle cx="40" cy="33" r="7" stroke="currentColor" stroke-width="2"/></svg>
+          <p>Apunta a una ilustración del texto guía.</p>
+          <button type="button" class="primary" id="camera-start">Abrir cámara</button>
+        </div>
+        <div id="study" hidden>
+          <div id="picture">
+            <img id="illustration" alt="" draggable="false">
+            <div id="pins" aria-label="Puntos de la lámina"></div>
+          </div>
+        </div>
+        <div id="anatomy" aria-label="Modelo anatómico tridimensional" hidden></div>
+        <div id="camera" hidden></div>
+      </div>
+      <p id="status" role="status"></p>
+      <div id="views" class="view-controls" aria-label="Vistas anatómicas" hidden>
+        <button type="button" data-view="frontal">Frontal</button>
+        <button type="button" data-view="lateral">Lateral</button>
+        <button type="button" data-view="posterior">Posterior</button>
+        <button type="button" data-view="superior">Superior</button>
+      </div>
+      <div id="tissue-controls" class="tissue-controls" hidden>
+        <label for="tissue-layer">Estructuras visibles</label>
+        <select id="tissue-layer">
+          <option value="all">Todas</option>
+          <option value="support">Huesos y cartílagos</option>
+          <option value="soft">Músculos y órganos</option>
+        </select>
+      </div>
+      <section id="movement" class="movement" aria-label="Animación biomecánica" hidden>
+        <div class="movement-controls">
+          <label for="movement-mode">Movimiento</label>
+          <select id="movement-mode"></select>
+          <button id="movement-play" class="secondary" type="button">Pausar</button>
+        </div>
+        <label for="movement-phase" class="movement-phase">Recorrer el movimiento <span id="movement-stage" hidden></span>
+          <input id="movement-phase" type="range" min="0" max="100" step="1" value="0">
+        </label>
+        <p id="movement-note"></p>
+      </section>
+      <div class="actions">
+        <button type="button" class="primary" id="anatomy-toggle" hidden>Ver modelo 3D</button>
+        <button type="button" id="overlay-toggle" class="secondary" hidden>Ver puntos</button>
+        <button type="button" class="secondary" id="toggle" hidden>Cerrar cámara</button>
+        <a id="guide" target="_blank" rel="noopener">Abrir texto guía en Drive</a>
+      </div>
+    </section>
+    <aside id="study-panel" class="study-panel" hidden aria-labelledby="panel-title">
+      <h2 id="panel-title">Explora la imagen</h2>
+      <div id="parts" aria-label="Fichas de la imagen"></div>
+      <article class="card" aria-live="polite">
+        <h3 id="part-title"></h3>
+        <p id="part-text"></p>
+      </article>
+      <a id="codo" href="codo/index.html" hidden>Ejercicio de palanca de codo</a>
+      <p id="human-source" class="source" hidden><a href="https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f" target="_blank" rel="noopener">Figura humana de Innerscene · CC0</a></p>
+      <p id="anatomy-source" class="source" hidden><a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">Modelos de BodyParts3D · CC BY 4.0</a></p>
+      <p id="lung-source" class="source" hidden><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">Lóbulos de Z-Anatomy · CC BY-SA 4.0</a></p>
+      <nav id="study-steps" class="steps" aria-label="Imágenes consecutivas">
+        <button type="button" id="previous" aria-label="Imagen anterior">← Anterior</button>
+        <button type="button" id="next" aria-label="Imagen siguiente">Siguiente →</button>
+      </nav>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
