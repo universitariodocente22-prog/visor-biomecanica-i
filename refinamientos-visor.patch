@@ -17,7 +17,7 @@
      get('previous').disabled = index === 0;
      get('next').disabled = index === figures.length - 1;
      drawPoints();
-@@ -169,7 +172,19 @@
+@@ -169,23 +172,40 @@
      else scanner?.setView(option.view);
    }
  
@@ -28,32 +28,47 @@
 +
    function showMovement(visible) {
 +    const file = selected.anatomy?.file;
-+    tissueControls.hidden = !visible || !['respiracion', 'mmss', 'mmii', 'codo', 'miembro', 'rodilla'].includes(file);
++    const fullBody = selected.anatomy?.fullBody;
++    tissueControls.hidden = !visible || (!fullBody && !['respiracion', 'mmss', 'mmii', 'codo', 'miembro', 'rodilla'].includes(file));
 +    if (visible) {
++      const options = [['all', fullBody ? 'Anatomía completa' : 'Todas'], ['support', 'Huesos y cartílagos'], ['soft', 'Tejidos blandos']];
++      if (selected.anatomy?.page === 116) options.push(['extensors', 'Destacar extensores de cadera y rodilla']);
++      if (fullBody) options.push(['human', 'Figura con vestimenta']);
++      if (file === 'respiracion') options.push(['breathing', 'Pulmones, tráquea y diafragma']);
++      tissueLayer.replaceChildren(...options.map(([id, label]) => makeOption(id, label)));
 +      tissueLayer.value = 'all';
-+      if (camera.hidden) viewer?.setLayer('all');
-+      else scanner?.setLayer('all');
++      if (camera.hidden) viewer?.setLayer(tissueLayer.value);
++      else scanner?.setLayer(tissueLayer.value);
 +    }
      motion?.setPlaying(false);
      motion = visible ? (camera.hidden ? viewer?.playback() : scanner?.playback()) : null;
      movement.hidden = !motion;
-@@ -184,8 +199,8 @@
+     if (!motion) return;
+     motionMode.replaceChildren(...selected.anatomy.motion.map(item => makeOption(item.id, item.label)));
+-    const respiration = ['torax', 'respiracion'].includes(selected.anatomy.file);
+-    const gait = selected.anatomy.file === 'persona';
+-    motionStage.hidden = !respiration && !gait;
++    motionStage.hidden = true;
+     let previous = -1;
+     motion.listen((phase, contact) => {
+       const value = Math.round(phase * 100);
        if (value === previous) return;
        previous = value;
        motionPhase.value = value;
 -      if (respiration || (gait && contact)) {
 -        const stage = gait ? contact : phase < .5 ? 'Inspiración' : 'Espiración';
-+      if ((respiration || gait) && contact) {
++      motionStage.hidden = !contact;
++      if (contact) {
 +        const stage = contact;
          if (motionStage.textContent !== stage) motionStage.textContent = stage;
          motionPhase.setAttribute('aria-valuetext', stage + ' · ' + value + ' % del ciclo');
        } else {
-@@ -217,11 +232,14 @@
+@@ -217,11 +237,14 @@
      anatomyToggle.disabled = true;
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=detalle-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=estudio-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -65,12 +80,12 @@
        study.hidden = true;
        anatomy.hidden = false;
        views.hidden = false;
-@@ -299,7 +317,7 @@
+@@ -299,7 +322,7 @@
      clearScan('Preparando el reconocimiento de ilustraciones…');
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=detalle-1'),
++        import('./camara.js?v=estudio-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

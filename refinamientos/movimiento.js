@@ -111,7 +111,7 @@ function respiration(root, meshes, spec) {
       }
     }
     const rig = hinge(root, pivot, [mesh]);
-    return {side, level, pivot, rig};
+    return {side, level, pivot, rig, mesh};
   });
   const sternumMesh = meshes.find(o => o.userData.role === 'sternum');
   const sternumPivot = centerOf(sternumMesh);
@@ -132,6 +132,24 @@ function respiration(root, meshes, spec) {
         p.copy(sternumPosition).lerp(ribPosition, attachment);
       });
   });
+  let expansion = 0;
+  let elevation = 0;
+  const intercostals = meshes.filter(mesh => mesh.userData.role === 'intercostal').map(mesh =>
+    deformSurface(mesh, p => T.MathUtils.smoothstep(Math.abs(p.x), .016, .126), (p, outward) => {
+      p.y += elevation * (.22 + .78 * outward);
+      p.x += p.x * expansion * (.16 + .84 * outward);
+      p.z += elevation * T.MathUtils.smoothstep(p.z, .055, .189);
+    }));
+
+  const highlights = spec.page === 100 ? [...ribs, {mesh: sternumMesh, level: 0}].map(({mesh, level}) => {
+    const material = mesh.material.clone();
+    material.onBeforeCompile = mesh.material.onBeforeCompile;
+    material.customProgramCacheKey = mesh.material.customProgramCacheKey;
+    mesh.material = material;
+    mesh.userData.ownedMaterial = true;
+    return {material, level};
+  }) : [];
+  let lastMode;
   const lungs = ['derecho', 'izquierdo'].map(side => {
     const lobes = meshes.filter(mesh => mesh.userData.role === 'lung' && mesh.userData.label.endsWith(side));
     if (!lobes.length) return null;
@@ -161,6 +179,13 @@ function respiration(root, meshes, spec) {
   }
 
   return (mode, phase) => {
+    if (mode !== lastMode) {
+      for (const {material, level} of highlights) {
+        const show = (mode === 'bomba' && level <= 5) || (mode === 'balde' && level >= 6 && level <= 10);
+        material.color.setHex(show ? 0x83c6c3 : 0xffffff);
+      }
+      lastMode = mode;
+    }
     const [volume, stage] = breathingCurve(mode, phase);
     const amount = volume * (mode === 'esfuerzo' ? 1.45 : 1);
     const pump = mode === 'balde' ? 0 : amount;
@@ -176,6 +201,9 @@ function respiration(root, meshes, spec) {
     sternum.rotation.x = -.027 * pump;
     sternum.updateMatrix();
     for (const deform of cartilages) deform();
+    elevation = .007 * amount;
+    expansion = .039 * bucket;
+    for (const deform of intercostals) deform();
     for (const lung of lungs) lung.scale.set(1 + .044 * bucket, 1 + .060 * amount, 1 + .037 * pump);
     diaphragmDepth = .021 * amount;
     diaphragmWidth = .037 * bucket;
@@ -204,7 +232,7 @@ function spine(root, meshes, spec) {
   const pieces = meshes.filter(o => ['vertebra', 'disc'].includes(o.userData.role))
     .map(o => {
       const pivot = centerOf(o);
-      return {rig: hinge(root, pivot, [o]), pivot};
+      return {rig: hinge(root, pivot, [o]), pivot, role: o.userData.role};
     });
   const lowest = Math.min(...pieces.map(p => p.pivot.y));
   const height = Math.max(...pieces.map(p => p.pivot.y)) - lowest;
@@ -214,12 +242,17 @@ function spine(root, meshes, spec) {
   return (mode, phase) => {
     const amount = rise(phase);
     const angles = {flexion: .44, extension: -.34, lateral: .38, rotacion: .48};
-    for (const {rig, pivot} of pieces) {
+    for (const {rig, pivot, role} of pieces) {
       const t = (pivot.y - lowest) / (height || 1);
       const bend = (angles[mode] || 0) * amount;
       rig.position.copy(pivot);
       rig.rotation.set(0, 0, 0);
-      if (mode === 'lateral') {
+      rig.scale.set(1, 1, 1);
+      if (mode === 'axial') {
+        const travel = .0019 * amount;
+        rig.position.y -= (pivot.y - lowest) / Math.max(height, .001) * 5 * travel;
+        if (role === 'disc') rig.scale.y = 1 - .125 * amount;
+      } else if (mode === 'lateral') {
         rig.rotation.z = -t * bend;
         rig.position.x += .5 * height * t * t * bend;
       } else if (mode === 'rotacion') {
@@ -247,6 +280,45 @@ function bindInsertion(mesh, joint, weight) {
     moved.copy(vertex).applyMatrix4(local).sub(pivot).applyMatrix4(joint.matrix).applyMatrix4(inverse);
     vertex.lerp(moved, amount);
   });
+}
+
+function goniometer(root, center) {
+  const gauge = new T.Group();
+  gauge.userData.label = 'Goniómetro · Eje alineado con el codo';
+  gauge.position.copy(center).add(vec(-.049, 0, 0));
+  const metal = new T.MeshStandardMaterial({color: 0x8b9698, metalness: .65, roughness: .34});
+  const graduated = new T.MeshStandardMaterial({color: 0x9ba8ab, opacity: .80, transparent: true,
+    metalness: .18, roughness: .54, side: T.DoubleSide, depthWrite: false});
+  const ink = new T.MeshBasicMaterial({color: 0x263c44, side: T.DoubleSide});
+  const fixedMaterial = new T.MeshStandardMaterial({color: 0xd5ac6e, metalness: .40, roughness: .33});
+  const mobileMaterial = new T.MeshStandardMaterial({color: 0x76c1b9, metalness: .28, roughness: .32});
+  const ring = new T.Mesh(new T.RingGeometry(.024, .055, 52, 1, -.10, Math.PI + .20), graduated);
+  ring.rotation.set(0, Math.PI / 2, Math.PI / 2, 'XYZ');
+  gauge.add(ring);
+  const marker = new T.Mesh(new T.CylinderGeometry(.007, .007, .008, 24), metal);
+  marker.rotation.z = Math.PI / 2;
+  gauge.add(marker);
+  for (let i = 0; i <= 18; i++) {
+    const angle = i * Math.PI / 18;
+    const scale = new T.Mesh(new T.BoxGeometry(.0011, i % 3 ? .004 : .009, .00135), ink);
+    scale.rotation.x = angle;
+    scale.position.set(-.0025, Math.cos(angle) * .050, Math.sin(angle) * .050);
+    gauge.add(scale);
+  }
+  const ruler = (name, color, length) => {
+    const arm = new T.Group();
+    arm.userData.label = name;
+    const body = new T.Mesh(new T.BoxGeometry(.004, length, .012), color);
+    body.position.y = length / 2;
+    arm.add(body);
+    gauge.add(arm);
+    return arm;
+  };
+  ruler('Brazo fijo · Referencia humeral', fixedMaterial, .172);
+  const moving = ruler('Brazo móvil · Referencia del antebrazo', mobileMaterial, .175);
+  moving.rotation.x = Math.PI;
+  root.add(gauge);
+  return radians => { moving.rotation.x = Math.PI - radians; };
 }
 
 function elbow(root, meshes, page) {
@@ -277,11 +349,17 @@ function elbow(root, meshes, page) {
       perpendicular(start, start.clone().add(transverse));
     };
   }
+  const gauge = [33, 38].includes(page) ? goniometer(root, center) : null;
   return (mode, phase) => {
     const amount = rise(phase);
-    forearm.rotation.x = -1.44 * amount;
+    const flexion = 1.46 * amount;
+    forearm.rotation.x = -flexion;
     forearm.updateMatrix();
     for (const apply of insertions) apply();
+    if (gauge) {
+      gauge(flexion);
+      return 'Flexión ilustrada · ' + Math.round(T.MathUtils.radToDeg(flexion)) + '°';
+    }
   };
 }
 
@@ -333,6 +411,26 @@ function leg(root, meshes, modeType) {
   };
 }
 
+function twistArrow(root, base, direction) {
+  const handle = new T.Group();
+  handle.userData.label = 'Sentido del momento de torsión';
+  handle.position.copy(base);
+  const radius = .055;
+  const material = new T.MeshStandardMaterial({color: 0xd69b55, roughness: .43});
+  const points = Array.from({length: 29}, (_, i) => {
+    const angle = direction * i / 28 * Math.PI * 1.48;
+    return vec(radius * Math.cos(angle), 0, radius * Math.sin(angle));
+  });
+  const arc = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), 28, .0028, 8), material);
+  const tip = new T.Mesh(new T.ConeGeometry(.008, .020, 12), material);
+  tip.position.copy(points.at(-1));
+  const tangent = points.at(-1).clone().sub(points.at(-2)).normalize();
+  tip.quaternion.setFromUnitVectors(yAxis, tangent);
+  handle.add(arc, tip);
+  root.add(handle);
+  return handle;
+}
+
 function loadBone(root, meshes) {
   const femur = meshes[0];
   const box = sizeOf(femur);
@@ -341,24 +439,54 @@ function loadBone(root, meshes) {
   const bottom = vec(mid.x, box.min.y + .018, mid.z);
   const forces = [arrow(root, 0xf2ac61, 'Fuerza aplicada'),
     arrow(root, 0xf2ac61, 'Fuerza aplicada'), arrow(root, 0x66d6c5, 'Carga transversal')];
-  return (mode, phase) => {
-    const len = .045 + .065 * rise(phase);
-    if (mode === 'traccion' || mode === 'compresion') {
-      const dir = mode === 'traccion' ? 1 : -1;
-      forces[0](top.clone().add(vec(0, -dir * len, 0)), top);
-      forces[1](bottom.clone().add(vec(0, dir * len, 0)), bottom);
-      forces[2](mid, mid);
-    } else if (mode === 'torsion') {
-      forces[0](top.clone().add(vec(-len, 0, .030)), top.clone().add(vec(0, 0, .030)));
-      forces[1](bottom.clone().add(vec(len, 0, .030)), bottom.clone().add(vec(0, 0, .030)));
-      forces[2](mid, mid);
-    } else {
-      const same = mode === 'flexion' ? -1 : 1;
-      forces[0](top.clone().add(vec(-len, 0, 0)), top);
-      forces[1](bottom.clone().add(vec(same * len, 0, 0)), bottom);
-      if (mode === 'flexion') forces[2](mid.clone().add(vec(len, 0, 0)), mid);
-      else forces[2](mid, mid);
+  const rotations = [twistArrow(root, top, 1), twistArrow(root, bottom, -1)];
+  let load = 0;
+  let kind;
+  const deform = deformSurface(femur, p =>
+    2 * T.MathUtils.inverseLerp(box.min.y, box.max.y, p.y) - 1,
+  (p, t) => {
+    if (kind === 'traccion' || kind === 'compresion') {
+      const sign = kind === 'traccion' ? 1 : -1;
+      p.y = mid.y + (p.y - mid.y) * (1 + sign * .063 * load);
+      p.x = mid.x + (p.x - mid.x) * (1 - sign * .042 * load);
+      p.z = mid.z + (p.z - mid.z) * (1 - sign * .042 * load);
+    } else if (kind === 'cizalla') {
+      p.x += .022 * t * load;
+    } else if (kind === 'flexion') {
+      p.x += .033 * (1 - t * t) * load;
+    } else if (kind === 'torsion') {
+      const angle = .35 * t * load;
+      const dx = p.x - mid.x;
+      const dz = p.z - mid.z;
+      p.x = mid.x + dx * Math.cos(angle) + dz * Math.sin(angle);
+      p.z = mid.z + dz * Math.cos(angle) - dx * Math.sin(angle);
     }
+  });
+  return (mode, phase) => {
+    load = rise(phase);
+    kind = mode;
+    deform();
+    const len = .038 + .074 * load;
+    const twist = mode === 'torsion';
+    for (const [i, handle] of rotations.entries()) {
+      handle.visible = twist;
+      handle.rotation.y = (i === 0 ? -.4 : .4) * load;
+    }
+    for (const link of forces) link(mid, mid);
+    if (mode === 'traccion') {
+      forces[0](top, top.clone().add(vec(0, len, 0)));
+      forces[1](bottom, bottom.clone().add(vec(0, -len, 0)));
+    } else if (mode === 'compresion') {
+      forces[0](top.clone().add(vec(0, len, 0)), top);
+      forces[1](bottom.clone().add(vec(0, -len, 0)), bottom);
+    } else if (mode === 'cizalla' || mode === 'flexion') {
+      const lower = mode === 'flexion' ? -1 : 1;
+      forces[0](top.clone().add(vec(-len, 0, 0)), top);
+      forces[1](bottom.clone().add(vec(lower * len, 0, 0)), bottom);
+      if (mode === 'flexion') forces[2](mid.clone().add(vec(len, 0, 0)), mid);
+    }
+    return phase <= .5 ? 'Aumenta la carga · Deformación amplificada'
+      : 'Disminuye la carga · Deformación amplificada';
   };
 }
 
@@ -402,6 +530,16 @@ function skeleton(root, meshes, spec) {
   const weight = forcePage ? arrow(root, 0xf1a26c, 'Peso corporal') : null;
   const reactions = forcePage ? legs.map(() => arrow(root, 0x64d7c7, 'Reacción del suelo')) : [];
   const feet = () => legs.map(l => root.worldToLocal(l.support.getWorldPosition(new T.Vector3())));
+  const lever = spec.page === 77 ? {
+    muscle: arrow(root, 0x87cfc4, 'Dirección de la fuerza muscular'),
+    resistance: arrow(root, 0xf1a471, 'Dirección de la resistencia'),
+    fulcrum: new T.Mesh(new T.SphereGeometry(.022, 18, 12),
+      new T.MeshStandardMaterial({color: 0xefd27d, roughness: .54})),
+  } : null;
+  if (lever) {
+    lever.fulcrum.userData.label = 'Eje o punto de apoyo';
+    root.add(lever.fulcrum);
+  }
   return (mode, phase) => {
     const amount = rise(phase);
     body.position.set(0, 0, 0);
@@ -487,6 +625,38 @@ function skeleton(root, meshes, spec) {
       body.position.z = .021 * amount;
     } else if (mode === 'tercero') {
       arms[0].lower.rotation.x = -1.38 * amount;
+    }
+    if (lever) {
+      const visual = .095 + .065 * amount;
+      let axis;
+      let force;
+      let weightAt;
+      let description;
+      if (mode === 'primero') {
+        axis = headPivot.clone();
+        force = axis.clone().add(vec(0, .025, -.085));
+        weightAt = axis.clone().add(vec(0, .13, .080));
+        description = 'Primer género · El eje queda entre fuerza y resistencia';
+      } else if (mode === 'segundo') {
+        axis = legs[0].toe.clone().add(vec(0, 0, .064));
+        force = legs[0].ankle.clone().add(vec(0, .025 + body.position.y, -.042));
+        weightAt = legs[0].ankle.clone().add(vec(0, .15 + body.position.y, .017));
+        description = 'Segundo género · La resistencia queda entre eje y fuerza';
+      } else {
+        const arm = arms[0];
+        axis = arm.elbow.clone();
+        const hand = arm.elbow.clone().add(vec(0, -.24, 0).applyEuler(arm.lower.rotation));
+        force = axis.clone().lerp(hand, .22);
+        weightAt = hand;
+        description = 'Tercer género · La fuerza queda entre eje y resistencia';
+      }
+      lever.fulcrum.position.copy(axis).add(vec(.058, 0, 0));
+      force.x += .065;
+      weightAt.x += .063;
+      const direction = mode === 'primero' ? -1 : 1;
+      lever.muscle(force.clone().add(vec(0, -visual * direction, 0)), force);
+      lever.resistance(weightAt.clone().add(vec(0, visual, 0)), weightAt);
+      return description;
     }
   };
 }

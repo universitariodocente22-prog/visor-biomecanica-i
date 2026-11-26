@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
-import { createHumanMotion } from './locomocion.js?v=detalle-1';
-import { finishAtlas } from './acabado-anatomico.js?v=detalle-1';
+import { createHumanMotion } from './locomocion.js?v=estudio-1';
+import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=estudio-1';
+import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=estudio-1';
+import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=detalle-1';
+import { createMotion, createPlayback } from './movimiento.js?v=estudio-1';
 
 const loader = new GLTFLoader();
+const textureLoader = new THREE.TextureLoader();
 const sources = new Map();
 const supplements = {
   mmss: 'mmss-musculos',
@@ -17,50 +20,60 @@ const supplements = {
 const views = {
   frontal: [0, .06],
   lateral: [Math.PI / 2, .06],
+  'lateral-oblicua': [1.04, .12],
+  'lateral-derecha': [-Math.PI / 2, .06],
   posterior: [Math.PI, .06],
   superior: [0, Math.PI * .45],
   oblicua: [Math.PI / 5, .24],
 };
 
-export function illuminate(scene) {
-  scene.add(new THREE.HemisphereLight(0xfff4e7, 0xa8b7d0, .47));
-  for (const [position, intensity] of [[[2, 4, 5], 1.18], [[-3, 1, -4], .67], [[-4, 1, 2], .25]]) {
-    const lamp = new THREE.DirectionalLight(0xffffff, intensity);
-    lamp.position.set(...position);
-    scene.add(lamp);
-  }
-}
-
-export function configureModelLighting(renderer) {
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .86;
-}
-
-export async function loadAnatomy(spec) {
-  if (!sources.has(spec.file)) {
-    const loading = loader.loadAsync('./assets/modelos/' + spec.file + '.glb?v=auto-2')
+function loadSource(file) {
+  if (!sources.has(file)) {
+    const updated = file === 'tronco';
+    const loading = loader.loadAsync('./assets/modelos/' + file + '.glb?v=' + (updated ? 'estudio-1' : 'auto-2'))
       .then(async asset => {
-        const extra = supplements[spec.file];
+        const extra = supplements[file];
         if (extra) {
           const supplement = await loader.loadAsync('./assets/modelos/' + extra + '.glb?v=detalle-1');
-          if (spec.file === 'respiracion') {
+          if (file === 'respiracion') {
             const oldLungs = asset.scene.children.filter(mesh => mesh.userData.role === 'lung');
             asset.scene.remove(...oldLungs);
+            const {scene: trunk} = await loadSource('tronco');
+            const intercostals = trunk.children.find(node => node.userData.role === 'intercostal');
+            if (intercostals) {
+              const right = intercostals.clone();
+              const left = intercostals.clone();
+              left.geometry = mirrorGeometry(right.geometry);
+              left.userData.label = 'Intercostales externos izquierdos';
+              asset.scene.add(right, left);
+            }
           }
           asset.scene.add(...[...supplement.scene.children]);
         }
-        if (spec.file !== 'persona') finishAtlas(asset.scene);
+        if (file === 'persona') {
+          const skin = await textureLoader.loadAsync('./assets/modelos/piel-makehuman.jpg?v=estudio-1')
+            .catch(() => null);
+          if (skin) {
+            skin.encoding = THREE.sRGBEncoding;
+            skin.flipY = false;
+            skin.anisotropy = 4;
+          }
+          finishHuman(asset.scene, skin);
+        } else finishAtlas(asset.scene);
         return asset;
       })
-      .catch(error => { sources.delete(spec.file); throw error; });
-    sources.set(spec.file, loading);
+      .catch(error => { sources.delete(file); throw error; });
+    sources.set(file, loading);
   }
-  const data = await sources.get(spec.file);
+  return sources.get(file);
+}
+
+export async function loadAnatomy(spec) {
+  const data = await loadSource(spec.file);
   const human = spec.file === 'persona';
   const mesh = human ? cloneSkeleton(data.scene) : data.scene.clone(true);
   if (human) mesh.userData.label = 'Figura humana';
-  const movement = human ? createHumanMotion(mesh, data.animations, Boolean(spec.motion)) : null;
+  const movement = human ? createHumanMotion(mesh, data.animations, Boolean(spec.motion), spec.page) : null;
   if (movement) movement(spec.motion?.[0].id ?? 'reposo', 0);
   const box = new THREE.Box3().setFromObject(mesh);
   const size = box.getSize(new THREE.Vector3());
@@ -68,38 +81,76 @@ export async function loadAnatomy(spec) {
   if (box.isEmpty() || !Number.isFinite(size.length())) throw new Error('El modelo no contiene geometría');
   const factor = 1 / Math.max(size.x, size.y, size.z);
   const model = new THREE.Group();
-  if (spec.motion) model.userData.motion = movement ?? createMotion(mesh, spec);
+  let atlas;
+  let lastMode = spec.motion?.[0].id;
+  let lastPhase = 0;
+  if (human && spec.fullBody) {
+    const assets = await Promise.all(['esqueleto', 'mmss', 'mmii', 'tronco'].map(async name =>
+      ({name, scene: (await loadSource(name)).scene})));
+    movement.reference();
+    atlas = createBodyAtlas(mesh, assets);
+    model.userData.disposeAtlas = atlas.dispose;
+    // Transforms above were recorded from the rig's reference position.
+    movement(spec.motion[0].id, 0);
+    model.userData.tissueLayer = layer => {
+      atlas.show(layer);
+      model.userData.motion(lastMode, lastPhase);
+    };
+  }
+  if (spec.motion) model.userData.motion = movement ? (mode, phase) => {
+    lastMode = mode;
+    lastPhase = phase;
+    const stage = movement(mode, phase);
+    atlas?.update(movement.supportWeights(), movement.load(), movement.setSupports);
+    return stage;
+  } : createMotion(mesh, spec);
   mesh.position.sub(center);
   model.scale.setScalar(factor);
   model.add(mesh);
   if (spec.planes) {
     const planes = [
-      ['Plano frontal', 0xf1ae62, 0, 0, size.x * 1.12, size.y * 1.03],
-      ['Plano sagital', 0x6ca9f2, 0, Math.PI / 2, size.z * 1.9, size.y * 1.03],
-      ['Plano transversal', 0x66d5a7, Math.PI / 2, 0, size.x * 1.12, size.z * 1.9],
+      ['frontal', 'Plano frontal', 0xf1ae62, 0, 0, size.x * 1.12, size.y * 1.03],
+      ['sagital', 'Plano sagital', 0x6ca9f2, 0, Math.PI / 2, size.z * 1.9, size.y * 1.03],
+      ['transversal', 'Plano transversal', 0x66d5a7, Math.PI / 2, 0, size.x * 1.12, size.z * 1.9],
     ];
-    for (const [label, color, rx, ry, w, h] of planes) {
+    const panels = new Map();
+    for (const [mode, label, color, rx, ry, w, h] of planes) {
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
         new THREE.MeshBasicMaterial({color, transparent: true, opacity: .18,
           depthWrite: false, side: THREE.DoubleSide}));
       plane.rotation.set(rx, ry, 0);
       plane.userData.label = label;
+      panels.set(mode, plane);
       model.add(plane);
     }
+    const motion = model.userData.motion;
+    if (motion) model.userData.motion = (mode, phase) => {
+      for (const [name, panel] of panels) panel.visible = name === mode;
+      return motion(mode, phase);
+    };
   }
   return model;
 }
 
 export function setTissueLayer(root, layer) {
+  if (root?.userData.tissueLayer) {
+    root.userData.tissueLayer(layer);
+    return;
+  }
   root?.traverse(mesh => {
     const tissue = mesh.userData.tissue;
-    if (tissue) mesh.visible = layer === 'all' || tissue === layer;
+    if (!tissue) return;
+    const {role, label} = mesh.userData;
+    const breathing = ['lung', 'diaphragm'].includes(role) || label === 'Tráquea';
+    mesh.visible = layer === 'all' || tissue === layer || (layer === 'breathing' && breathing);
   });
 }
 
 export function releaseAnatomy(root) {
   root?.traverse(mesh => {
-    if (mesh.userData.deforming) mesh.geometry.dispose();
+    mesh.userData.disposeAtlas?.();
+    if (mesh.userData.deforming || mesh.userData.ownedGeometry) mesh.geometry.dispose();
+    if (mesh.userData.ownedMaterial) mesh.material.dispose();
   });
 }
 
@@ -164,7 +215,7 @@ export function createAnatomyViewer(host, showStructure) {
     ? new THREE.WebGLRenderer({canvas, context, ...options})
     : createProjectionRenderer(document.createElement('canvas'));
   if (context) {
-    configureModelLighting(renderer);
+    lightModel(scene, renderer);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   }
   const camera = new THREE.PerspectiveCamera(37, 1, .025, 18);
@@ -178,12 +229,11 @@ export function createAnatomyViewer(host, showStructure) {
   const point = new THREE.Vector2();
   let tree;
   let playback;
-  illuminate(scene);
   host.append(surface);
 
   function view(name) {
     const [yaw, pitch] = angleForView(name);
-    const radius = Math.max(1.92, 1.75 / camera.aspect);
+    const radius = Math.max(1.68, 1.58 / camera.aspect);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
       Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius);
     controls.update();

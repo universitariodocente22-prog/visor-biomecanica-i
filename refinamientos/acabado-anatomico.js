@@ -1,18 +1,60 @@
 import { Color, Float32BufferAttribute, MeshStandardMaterial } from 'three';
+import { addSurfaceCoordinates, addSurfaceRelief } from './microrrelieve.js?v=estudio-1';
 
 const tissues = {
-  bone: { color: 0xe0c7a6, roughness: .68, variation: .18, scale: 145 },
-  cartilage: { color: 0x88a5a0, roughness: .48, variation: .12, scale: 100 },
-  muscle: { color: 0xac5755, roughness: .55, variation: .24, scale: 164 },
-  lung: { color: 0xbe7a80, roughness: .49, variation: .22, scale: 120 },
-  disc: { color: 0x97aaa6, roughness: .56, variation: .16, scale: 108 },
+  bone: {
+    color: 0xc9ad88, roughness: .62, variation: .16, scale: 105,
+    frequency: [830, 720, 830], height: .00034, grain: .56, roughnessDelta: .23,
+  },
+  cartilage: {
+    color: 0x8b9d94, roughness: .43, variation: .10, scale: 115,
+    frequency: [480, 460, 480], height: .00014, grain: .23, roughnessDelta: .18,
+  },
+  muscle: {
+    color: 0xa4534b, roughness: .49, variation: .28, scale: 115,
+    frequency: [960, 105, 960], height: .00026, grain: .48, roughnessDelta: .21, fiber: .64,
+  },
+  lung: {
+    color: 0xb77579, roughness: .46, variation: .16, scale: 160,
+    frequency: [510, 630, 510], height: .00028, grain: .38, roughnessDelta: .20,
+  },
+  disc: {
+    color: 0x9c9e85, roughness: .55, variation: .12, scale: 108,
+    frequency: [440, 700, 440], height: .00015, grain: .34, roughnessDelta: .18,
+  },
 };
+
+const humanProfiles = {
+  skin: {frequency: [1100, 940, 1100], height: .000105, grain: .22, roughness: .13},
+  fabric: {frequency: [1600, 1330, 1600], height: .00010, grain: .25, roughness: .16, fiber: .29},
+  leather: {frequency: [980, 920, 980], height: .00014, grain: .22, roughness: .19},
+};
+
+export function finishHuman(scene, skin) {
+  const enhanced = new Set();
+  scene.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      const profile = material.name.endsWith('.body') ? humanProfiles.skin
+        : /top|bottom/.test(material.name) ? humanProfiles.fabric
+        : /shoes/.test(material.name) ? humanProfiles.leather : null;
+      if (!profile) continue;
+      addSurfaceCoordinates(mesh.geometry);
+      if (enhanced.has(material)) continue;
+      enhanced.add(material);
+      material.envMapIntensity = profile === humanProfiles.skin ? .66 : .84;
+      if (skin && profile === humanProfiles.skin) material.map = skin;
+      addSurfaceRelief(material, profile);
+    }
+  });
+}
 
 function tissueFor({label = '', role}) {
   if (role === 'lung') return tissues.lung;
   if (role === 'disc' || /^Disco/.test(label)) return tissues.disc;
   if (role === 'cartilage' || /^(Cartílago|Tráquea)/.test(label)) return tissues.cartilage;
-  if (role === 'muscle' || role === 'diaphragm' || /^(Bíceps|Tríceps|Deltoides|Flexores|Extensor|Músculos|Cuádriceps|Glúteo|Gastrocnemio|Tibial anterior)/.test(label)) return tissues.muscle;
+  if (role === 'muscle' || role === 'diaphragm' || role === 'intercostal' || /^(Bíceps|Tríceps|Deltoides|Flexores|Extensor|Músculos|Cuádriceps|Glúteo|Gastrocnemio|Tibial anterior)/.test(label)) return tissues.muscle;
   return tissues.bone;
 }
 
@@ -34,6 +76,7 @@ export function finishAtlas(scene) {
     const tissue = tissueFor(mesh.userData);
     const softTissue = tissue === tissues.muscle || tissue === tissues.lung || mesh.userData.label === 'Tráquea';
     mesh.userData.tissue = softTissue ? 'soft' : 'support';
+    addSurfaceCoordinates(mesh.geometry);
     const {position} = mesh.geometry.attributes;
     const colors = new Float32Array(position.count * 3);
     const base = new Color(tissue.color).convertSRGBToLinear();
@@ -44,10 +87,14 @@ export function finishAtlas(scene) {
       colors[i * 3 + 2] = base.b * shade;
     }
     mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-    const {opacity, transparent, side} = mesh.material;
+    const intercostals = mesh.userData.role === 'intercostal';
+    const {side} = mesh.material;
+    const opacity = intercostals ? .78 : mesh.material.opacity;
+    const transparent = intercostals || mesh.material.transparent;
     mesh.material = new MeshStandardMaterial({
       vertexColors: true, roughness: tissue.roughness, metalness: 0,
-      opacity, transparent, side, depthWrite: !transparent,
+      opacity, transparent, side, depthWrite: !transparent, envMapIntensity: .81,
     });
+    addSurfaceRelief(mesh.material, {...tissue, roughness: tissue.roughnessDelta});
   });
 }

@@ -1,11 +1,26 @@
 import {
-  AnimationMixer, CircleGeometry, DoubleSide, Euler, Group, LoopOnce, MathUtils,
-  Matrix4, Mesh, MeshBasicMaterial, Quaternion, Vector3,
+  AnimationMixer, BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Group, LoopOnce, MathUtils,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3,
 } from 'three';
+import { holdBarbell, placeBarbell } from './ajuste-postural.js?v=estudio-1';
 import { gaitCycles } from './assets/ciclos-locomocion.js?v=detalle-1';
 
 const groundLevel = .008;
 const point = new Vector3();
+
+function forceMarker(parent, label, color, length, down = false) {
+  const marker = new Group();
+  marker.userData.label = label;
+  const paint = new MeshBasicMaterial({color});
+  const shaft = new Mesh(new CylinderGeometry(.006, .006, length - .035, 10), paint);
+  const tip = new Mesh(new ConeGeometry(.018, .045, 14), paint);
+  shaft.position.y = (length - .035) / 2;
+  tip.position.y = length - .0225;
+  marker.add(shaft, tip);
+  if (down) marker.rotation.x = Math.PI;
+  parent.add(marker);
+  return marker;
+}
 
 function bindJoint(mesh, name) {
   const bone = mesh.getObjectByName(name);
@@ -43,7 +58,10 @@ function makeRig(mesh) {
   const pelvis = bindJoint(mesh, 'pelvis');
   const lowerSpine = bindJoint(mesh, 'spine_01');
   const upperSpine = bindJoint(mesh, 'spine_02');
+  const head = bindJoint(mesh, 'head');
   const vertical = new Vector3(0, 1, 0).applyQuaternion(
+    pelvisBone.parent.getWorldQuaternion(new Quaternion()).invert());
+  const forward = new Vector3(0, 0, 1).applyQuaternion(
     pelvisBone.parent.getWorldQuaternion(new Quaternion()).invert());
   const height = pelvisBone.position.clone();
   const sides = ['r', 'l'].map(side => ({
@@ -55,24 +73,26 @@ function makeRig(mesh) {
   }));
 
   return {
-    raise(distance) {
-      pelvisBone.position.copy(height).addScaledVector(vertical, distance);
+    raise(distance, shift) {
+      pelvisBone.position.copy(height).addScaledVector(vertical, distance).addScaledVector(forward, shift);
     },
-    pose(sample, running, correction = 0) {
+    pose(sample, running, correction = 0, squat = false, shift = 0, options = {}) {
       const [rise, tilt, roll, yaw, extension, bend, turn, ...limbs] = sample;
-      this.raise(rise + correction);
+      this.raise(rise + correction, shift);
       pelvis(tilt, -yaw, roll);
-      const lean = running ? .16 : .042;
+      const lean = options.lean ?? (running ? .16 : .042);
       const neutral = running ? -.075 : -.34;
       lowerSpine(-.52 * (extension - neutral) + .55 * lean, -.55 * turn, .55 * bend);
       upperSpine(-.40 * (extension - neutral) + .45 * lean, -.45 * turn, .45 * bend);
+      head(squat ? .75 * (extension - neutral) : 0);
       for (const [i, {hip, knee, ankle, shoulder, elbow}] of sides.entries()) {
         const direction = i === 0 ? 1 : -1;
         const [flex, adduct, rotate, flexKnee, dorsiflex, armFlex, flexElbow] = limbs.slice(i * 7, i * 7 + 7);
         hip(-flex, direction * rotate, direction * (.10 + adduct));
         knee(-flexKnee);
         ankle(-dorsiflex);
-        shoulder(-armFlex, 0, direction * .50);
+        const swing = direction * (squat ? -.27 : .50);
+        shoulder(-armFlex, squat ? direction * .36 : 0, swing - (options.abduction && i === 0 ? options.abduction : 0));
         elbow(.62 - flexElbow);
       }
     },
@@ -92,6 +112,22 @@ function contactsAt(cycle, phase) {
   return cycle.supports.map(intervals => intervals.some(([on, off]) => t >= on && t < off));
 }
 
+function supportWeights(cycle, phase) {
+  const t = phase % 1;
+  const margin = .048;
+  return cycle.supports.map(intervals => {
+    let weight = 0;
+    for (const [on, off] of intervals) {
+      for (const wrapped of [t - 1, t, t + 1]) {
+        const loading = MathUtils.smoothstep(wrapped, on - margin, on + margin);
+        const unloading = 1 - MathUtils.smoothstep(wrapped, off - margin, off + margin);
+        weight += loading * unloading;
+      }
+    }
+    return Math.min(1, weight);
+  });
+}
+
 function stageFor(contacts, phase, cycle) {
   const [right, left] = contacts;
   if (right && left) return 'Doble apoyo';
@@ -108,7 +144,7 @@ function stageFor(contacts, phase, cycle) {
   return 'Apoyo ' + side + ' · Balanceo ' + other;
 }
 
-export function createHumanMotion(mesh, clips, animated) {
+export function createHumanMotion(mesh, clips, animated, page) {
   const mixer = new AnimationMixer(mesh);
   const actions = new Map();
   for (const [mode, name] of [['trote', 'Jog'], ['reposo', 'Idle_Standing']]) {
@@ -135,7 +171,120 @@ export function createHumanMotion(mesh, clips, animated) {
     return {ankle, ball, sole, heel: new Vector3(), toe: new Vector3(), pad};
   });
   const rig = makeRig(mesh);
+  const weight = [9, 66].includes(page)
+    ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true) : null;
+  const groundForces = weight ? feet.map(() => forceMarker(mesh, 'Reacción del suelo', 0x80d8c8, .17)) : [];
+  const pelvis = mesh.getObjectByName('pelvis');
   let active;
+  let weights = [1, 1];
+  const arms = ['r', 'l'].map(side =>
+    ['upperarm', 'lowerarm', 'hand'].map(joint => mesh.getObjectByName(joint + '_' + side)));
+  const reference = [0, 0, 0, 0, -.34, 0, 0, ...[0, 0, 0, 0, 0, 0, .62],
+    ...[0, 0, 0, 0, 0, 0, .62]];
+  let load;
+  let squatFootZ;
+  let seat;
+  const controlled = ['abierta', 'cerrada', 'altura', 'base', 'tobillo', 'cadera', 'paso',
+    'flexion', 'extension', 'lateral', 'rotacion', 'sagital', 'frontal', 'transversal'];
+
+  function openChainSeat() {
+    const furniture = new Group();
+    furniture.userData.label = 'Banco · Estabiliza el muslo';
+    const pad = new Mesh(new BoxGeometry(.43, .055, .36), new MeshStandardMaterial({color: 0x325a61, roughness: .79}));
+    pad.position.set(0, .42, -.062);
+    const metal = new MeshStandardMaterial({color: 0x707e85, metalness: .45, roughness: .41});
+    furniture.add(pad);
+    for (const x of [-.156, .156]) {
+      for (const z of [-.184, .061]) {
+        const leg = new Mesh(new BoxGeometry(.028, .402, .026), metal);
+        leg.position.set(x, .201, z);
+        furniture.add(leg);
+      }
+    }
+    mesh.add(furniture);
+    return furniture;
+  }
+
+  function posturalPose(mode, phase) {
+    const amount = .5 - .5 * Math.cos(phase * 2 * Math.PI);
+    const sample = reference.slice();
+    const settings = {lean: 0};
+    const setLegs = (hip, knee, ankle) => {
+      for (const offset of [7, 14]) {
+        sample[offset] = hip;
+        sample[offset + 3] = knee;
+        sample[offset + 4] = ankle;
+      }
+    };
+    if (mode === 'abierta') {
+      seat ??= openChainSeat();
+      setLegs(1.40, -1.43, 0);
+      sample[10] = -1.43 * (1 - amount);
+      sample[0] = -.40;
+      sample[11] = -.14 * amount;
+      sample[12] = .34;
+      sample[19] = .35;
+    } else if (mode === 'cerrada' || mode === 'altura') {
+      const depth = mode === 'altura' ? .70 : 1;
+      setLegs(.93 * amount * depth, -1.23 * amount * depth, .37 * amount * depth);
+      sample[1] = .07 * amount;
+      sample[4] -= .36 * amount;
+      sample[12] = sample[19] = .68 * amount;
+    } else if (mode === 'base') {
+      sample[8] = sample[15] = -.24 * amount;
+    } else if (mode === 'tobillo') {
+      sample[1] = .11 * amount;
+      sample[11] = sample[18] = .11 * amount;
+    } else if (mode === 'cadera') {
+      sample[4] -= .38 * amount;
+      setLegs(.18 * amount, -.06 * amount, -.07 * amount);
+    } else if (mode === 'paso') {
+      sample[7] = .58 * amount;
+      sample[10] = -.42 * Math.sin(Math.PI * amount);
+      sample[11] = .25 * amount;
+      sample[19] = .37 * amount;
+      sample[12] = -.24 * amount;
+    } else if (mode === 'flexion') sample[4] -= .83 * amount;
+    else if (mode === 'extension') sample[4] += .42 * amount;
+    else if (mode === 'lateral') sample[5] = -.43 * amount;
+    else if (mode === 'rotacion' || mode === 'transversal') sample[6] = -.56 * amount;
+    else if (mode === 'sagital') sample[12] = 1.57 * amount;
+    else if (mode === 'frontal') settings.abduction = 1.28 * amount;
+
+    if (seat) seat.visible = mode === 'abierta';
+    rig.pose(sample, false, 0, false, 0, settings);
+    const soles = readFeet();
+    const accepted = mode === 'abierta' || mode === 'paso' ? soles.slice(1) : soles;
+    const height = groundLevel - Math.min(...accepted.map(foot => foot.y));
+    rig.pose(sample, false, height, false, 0, settings);
+    if (mode === 'abierta') {
+      return {contacts: [false, true], stage: 'Extremo distal libre'};
+    }
+    if (mode === 'cerrada') return {contacts: [true, true], stage: 'Apoyo de ambos pies'};
+    return {contacts: mode === 'paso' && amount < .93 ? [false, true] : [true, true]};
+  }
+
+  function addLoad() {
+    const barbell = new Group();
+    barbell.userData.label = 'Carga externa';
+    const steel = new MeshStandardMaterial({color: 0x85888c, metalness: .71, roughness: .32});
+    const rubber = new MeshStandardMaterial({color: 0x272c2f, roughness: .75});
+    const rod = new Mesh(new CylinderGeometry(.0125, .0125, 1.16, 18), steel);
+    rod.rotation.z = Math.PI / 2;
+    barbell.add(rod);
+    for (const side of [-1, 1]) {
+      for (const radius of [0, .048]) {
+        const plate = new Mesh(new CylinderGeometry(.125 - radius * .30, .125 - radius * .30, .04, 38), rubber);
+        plate.rotation.z = Math.PI / 2;
+        plate.position.x = side * (.43 + radius);
+        barbell.add(plate);
+      }
+    }
+    const force = forceMarker(mesh, 'Dirección de la carga externa', 0xe5a16e, .22, true);
+    const reactions = feet.map(() => forceMarker(mesh, 'Dirección de la reacción del suelo', 0x76c7b4, .14));
+    mesh.add(barbell);
+    return {barbell, force, reactions};
+  }
 
   function readFeet() {
     mesh.updateWorldMatrix(true, true);
@@ -170,9 +319,18 @@ export function createHumanMotion(mesh, clips, animated) {
     }
   }
 
-  return (mode, phase) => {
+  const movement = (mode, phase) => {
+    if (load) {
+      load.barbell.visible = load.force.visible = mode === 'sentadilla';
+      for (const reaction of load.reactions) reaction.visible = mode === 'sentadilla';
+    }
+    let postural;
     const cycle = gaitCycles[mode];
-    if (cycle) {
+    if (controlled.includes(mode)) {
+      active?.stop();
+      active = null;
+      postural = posturalPose(mode, phase);
+    } else if (cycle) {
       active?.stop();
       active = null;
       const sample = phaseSample(cycle, phase);
@@ -181,6 +339,30 @@ export function createHumanMotion(mesh, clips, animated) {
       const lo = Math.floor(index);
       const correction = MathUtils.lerp(offsets[lo], offsets[lo + 1] ?? offsets[lo], index - lo);
       rig.pose(sample, mode === 'carrera', correction);
+    } else if (mode === 'sentadilla') {
+      active?.stop();
+      active = null;
+      load ??= addLoad();
+      const depth = .5 - .5 * Math.cos(phase * 2 * Math.PI);
+      const leg = [1.13 * depth, .052, 0, -1.47 * depth, .42 * depth, -.47, 1.17];
+      const sample = [0, .08 * depth, 0, 0, -.34 - .49 * depth, 0, 0, ...leg, ...leg];
+      rig.pose(sample, false, 0, true);
+      const planted = readFeet();
+      if (squatFootZ === undefined) {
+        rig.pose([0, 0, 0, 0, -.34, 0, 0, ...leg.map((v, i) => [0, 2, 3, 4].includes(i) ? 0 : v),
+          ...leg.map((v, i) => [0, 2, 3, 4].includes(i) ? 0 : v)], false, 0, true);
+        squatFootZ = readFeet()[0].z;
+        rig.pose(sample, false, 0, true);
+        readFeet();
+      }
+      const height = groundLevel - Math.min(...planted.map(foot => foot.y));
+      rig.pose(sample, false, height, true, squatFootZ - planted[0].z);
+      mesh.updateWorldMatrix(true, true);
+      const position = placeBarbell(mesh, load, arms.map(chain => chain[0]));
+      holdBarbell(mesh, arms, position);
+      for (const [i, foot] of readFeet().entries()) {
+        load.reactions[i].position.set(foot.x, groundLevel - .155, foot.z);
+      }
     } else {
       const action = actions.get(mode) ?? actions.get('reposo');
       if (!action) return;
@@ -196,13 +378,40 @@ export function createHumanMotion(mesh, clips, animated) {
     }
     if (!animated) return;
     const soles = readFeet();
-    const contacts = cycle ? contactsAt(cycle, phase) : soles.map(sole => sole.y < .027);
+    const contacts = postural?.contacts ?? (mode === 'sentadilla' ? [true, true]
+      : cycle ? contactsAt(cycle, phase) : soles.map(sole => sole.y < .027));
+    weights = cycle ? supportWeights(cycle, phase) : mode === 'trote'
+      ? soles.map(sole => 1 - MathUtils.smoothstep(sole.y, .015, .052))
+      : contacts.map(Number);
     for (const [i, {pad}] of feet.entries()) {
       pad.visible = contacts[i];
       const {x, z} = soles[i];
       point.set(x, groundLevel + .003, z);
       pad.position.copy(point);
     }
-    return stageFor(contacts, phase, cycle);
+    if (weight) {
+      weight.position.copy(mesh.worldToLocal(pelvis.getWorldPosition(new Vector3())))
+        .add(new Vector3(.155, .31, .035));
+      for (const [i, marker] of groundForces.entries()) {
+        marker.visible = contacts[i];
+        marker.position.set(soles[i].x, groundLevel - .171, soles[i].z);
+      }
+    }
+    if (mode === 'sentadilla') return phase < .5 ? 'Descenso con apoyo bilateral' : 'Ascenso con apoyo bilateral';
+    return postural ? postural.stage : stageFor(contacts, phase, cycle);
   };
+  movement.setSupports = positions => {
+    for (const [i, {x, z}] of positions.entries()) {
+      feet[i].pad.position.set(x, groundLevel + .003, z);
+      groundForces[i]?.position.set(x, groundLevel - .171, z);
+    }
+  };
+  movement.supportWeights = () => weights;
+  movement.load = () => load?.barbell.visible ? load : null;
+  movement.reference = () => {
+    active?.stop();
+    active = null;
+    rig.pose(reference, false);
+  };
+  return movement;
 }

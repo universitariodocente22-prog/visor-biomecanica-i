@@ -56,3 +56,11 @@ Los cinco lóbulos pulmonares proceden de [Z-Anatomy / Lluís Vinent Juanico y c
 ## Cinemática de marcha y carrera
 
 La marcha usa un ciclo de la cinemática de referencia [Gait2392](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Gait2392_Simbody) de OpenSim, y la carrera usa un ciclo de [Hamner, Seth y Delp](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Hamner). Los intervalos de apoyo se obtuvieron de las señales de fuerza vertical de los ensayos (umbral de 20 N). Los ángulos se remuestrearon y adaptaron al personaje para mostrar los gestos en el sitio, en bucle y a velocidad de estudio. El braceo en marcha y el ciclo de trote son ilustrativos. Los marcadores señalan contacto cualitativo y no indican magnitud de carga.
+
+## Escenas con detalle anatómico
+
+El modo sin cámara usa iluminación de estudio y relieve de superficie para distinguir hueso, cartílago, músculos y lóbulos pulmonares. El relieve y los tonos son una interpretación visual aplicada a las mallas del atlas. La figura vestida incorpora el mapa de piel original de MakeHuman a 2048 × 2048, [publicado como CC0 en el paquete de activos del sistema](https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+
+Los planos anatómicos, las estrategias posturales, las cadenas cinemáticas, los movimientos de la columna, la marcha, la carrera y la sentadilla se exploran con un modelo musculoesquelético de cuerpo completo. Su vista de tejidos blandos incluye piezas bilaterales del torso, los brazos y las piernas. Los componentes nuevos del torso proceden del atlas BodyParts3D y algunas piezas se reflejaron de un lado al otro para la presentación didáctica. En la sentadilla, la barra y los vectores muestran el agarre y la dirección de las fuerzas. El movimiento y las cargas de esta escena son ilustrativos.
+
+Las escenas de goniometría incorporan un instrumento graduado y una lectura de flexión ilustrativa. En carga ósea, la deformación se amplificó para distinguir carga axial, cizallamiento, flexión y torsión. Las escenas respiratorias conservan las costillas, los cartílagos, los intercostales, los lóbulos pulmonares y el diafragma como estructuras que se pueden explorar por capas.

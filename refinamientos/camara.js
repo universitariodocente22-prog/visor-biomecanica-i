@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { MindARThree } from './vendor/mindar-image-three.prod.js';
-import { angleForView, configureModelLighting, illuminate, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=detalle-1';
-import { createPlayback } from './movimiento.js?v=detalle-1';
+import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=estudio-1';
+import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
+import { createPlayback } from './movimiento.js?v=estudio-1';
 
 export function createScanner(container, targets) {
   const engine = new MindARThree({
@@ -9,8 +10,7 @@ export function createScanner(container, targets) {
     uiLoading: 'no', uiScanning: 'no', uiError: 'no',
     warmupTolerance: 3, missTolerance: 5
   });
-  illuminate(engine.scene);
-  configureModelLighting(engine.renderer);
+  lightModel(engine.scene, engine.renderer);
   const canvas = engine.renderer.domElement;
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -167,7 +167,7 @@ export function createScanner(container, targets) {
     setView,
     playback: () => playback,
     isTracking: () => Boolean(active),
-    setLayer: layer => setTissueLayer(pose, layer),
+    setLayer: layer => setTissueLayer(pose.children[0], layer),
     hasAnatomy: () => pose.children.length > 0,
     showAnatomy(enabled) {
       mount.visible = enabled && pose.children.length > 0;
