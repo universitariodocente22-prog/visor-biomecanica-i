@@ -58,9 +58,9 @@ function makeRig(mesh) {
     raise(distance) {
       pelvisBone.position.copy(height).addScaledVector(vertical, distance);
     },
-    pose(sample, running) {
+    pose(sample, running, correction = 0) {
       const [rise, tilt, roll, yaw, extension, bend, turn, ...limbs] = sample;
-      this.raise(rise);
+      this.raise(rise + correction);
       pelvis(tilt, -yaw, roll);
       const lean = running ? .16 : .042;
       const neutral = running ? -.075 : -.34;
@@ -176,11 +176,11 @@ export function createHumanMotion(mesh, clips, animated) {
       active?.stop();
       active = null;
       const sample = phaseSample(cycle, phase);
-      rig.pose(sample, mode === 'carrera');
       const offsets = corrections.get(mode);
       const index = phase * (offsets.length - 1);
       const lo = Math.floor(index);
-      rig.raise(sample[0] + MathUtils.lerp(offsets[lo], offsets[lo + 1] ?? offsets[lo], index - lo));
+      const correction = MathUtils.lerp(offsets[lo], offsets[lo + 1] ?? offsets[lo], index - lo);
+      rig.pose(sample, mode === 'carrera', correction);
     } else {
       const action = actions.get(mode) ?? actions.get('reposo');
       if (!action) return;
