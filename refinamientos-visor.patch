@@ -29,7 +29,7 @@
    function showMovement(visible) {
 +    const file = selected.anatomy?.file;
 +    const fullBody = selected.anatomy?.fullBody;
-+    tissueControls.hidden = !visible || (!fullBody && !['respiracion', 'mmss', 'mmii', 'codo', 'miembro', 'rodilla'].includes(file));
++    tissueControls.hidden = !visible || selected.anatomy?.page === 19 || (!fullBody && !['respiracion', 'mmss', 'mmii', 'codo', 'miembro', 'rodilla'].includes(file));
 +    if (visible) {
 +      const options = [['all', fullBody ? 'Anatomía completa' : 'Todas'], ['support', 'Huesos y cartílagos'], ['soft', 'Tejidos blandos']];
 +      if (selected.anatomy?.page === 116) options.push(['extensors', 'Destacar extensores de cadera y rodilla']);
@@ -68,7 +68,7 @@
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=estudio-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=guia-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -85,7 +85,7 @@
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=estudio-1'),
++        import('./camara.js?v=guia-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

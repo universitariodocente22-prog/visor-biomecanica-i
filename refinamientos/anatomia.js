@@ -3,8 +3,11 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { createHumanMotion } from './locomocion.js?v=estudio-1';
-import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=estudio-1';
+import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=guia-1';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=estudio-1';
+import { makeInstruments } from './instrumentos.js?v=guia-1';
+import { posturalGuide, spinalGuide } from './guias-anatomicas.js?v=guia-1';
+import { tissueDemo } from './tejidos-rodilla.js?v=guia-1';
 import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
 import { createMotion, createPlayback } from './movimiento.js?v=estudio-1';
@@ -22,6 +25,8 @@ const views = {
   lateral: [Math.PI / 2, .06],
   'lateral-oblicua': [1.04, .12],
   'lateral-derecha': [-Math.PI / 2, .06],
+  rodilla: [1.17, .11],
+  tobillo: [Math.PI, .08],
   posterior: [Math.PI, .06],
   superior: [0, Math.PI * .45],
   oblicua: [Math.PI / 5, .24],
@@ -29,7 +34,7 @@ const views = {
 
 function loadSource(file) {
   if (!sources.has(file)) {
-    const updated = file === 'tronco';
+    const updated = file === 'tronco' || file === 'tendon-calcaneo';
     const loading = loader.loadAsync('./assets/modelos/' + file + '.glb?v=' + (updated ? 'estudio-1' : 'auto-2'))
       .then(async asset => {
         const extra = supplements[file];
@@ -68,10 +73,20 @@ function loadSource(file) {
   return sources.get(file);
 }
 
+async function instrumentsWithAnatomy() {
+  const [arm, leg] = await Promise.all([loadSource('mmss'), loadSource('mmii')]);
+  return makeInstruments(arm.scene, leg.scene);
+}
+
 export async function loadAnatomy(spec) {
-  const data = await loadSource(spec.file);
+  const instruments = spec.file === 'instrumentos' ? await instrumentsWithAnatomy() : null;
+  const data = instruments ?? await loadSource(spec.file);
   const human = spec.file === 'persona';
-  const mesh = human ? cloneSkeleton(data.scene) : data.scene.clone(true);
+  const mesh = instruments ? data.scene : human ? cloneSkeleton(data.scene) : data.scene.clone(true);
+  if (spec.page === 19) {
+    const {scene} = await loadSource('tendon-calcaneo');
+    mesh.add(...scene.clone(true).children);
+  }
   if (human) mesh.userData.label = 'Figura humana';
   const movement = human ? createHumanMotion(mesh, data.animations, Boolean(spec.motion), spec.page) : null;
   if (movement) movement(spec.motion?.[0].id ?? 'reposo', 0);
@@ -97,13 +112,20 @@ export async function loadAnatomy(spec) {
       model.userData.motion(lastMode, lastPhase);
     };
   }
+  const posture = [43,47,54,62].includes(spec.page) ? posturalGuide(mesh, spec.page) : null;
   if (spec.motion) model.userData.motion = movement ? (mode, phase) => {
     lastMode = mode;
     lastPhase = phase;
     const stage = movement(mode, phase);
     atlas?.update(movement.supportWeights(), movement.load(), movement.setSupports);
-    return stage;
-  } : createMotion(mesh, spec);
+    return posture ? posture(mode, phase) : stage;
+  } : staticGuide();
+  function staticGuide() {
+    if (instruments) return instruments.motion;
+    if (spec.page === 19) return tissueDemo(mesh);
+    if ([60,83,85].includes(spec.page)) return spinalGuide(mesh, spec.page);
+    return createMotion(mesh, spec);
+  }
   mesh.position.sub(center);
   model.scale.setScalar(factor);
   model.add(mesh);
@@ -233,9 +255,11 @@ export function createAnatomyViewer(host, showStructure) {
 
   function view(name) {
     const [yaw, pitch] = angleForView(name);
-    const radius = Math.max(1.68, 1.58 / camera.aspect);
+    const detail = ['rodilla', 'tobillo'].includes(name);
+    const radius = Math.max(detail ? .72 : 1.68, (detail ? .61 : 1.58) / camera.aspect);
+    controls.target.set(0, name === 'tobillo' ? -.38 : detail ? -.055 : 0, 0);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
-      Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius);
+      Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius).add(controls.target);
     controls.update();
   }
 

@@ -52,6 +52,7 @@ export function finishHuman(scene, skin) {
 
 function tissueFor({label = '', role}) {
   if (role === 'lung') return tissues.lung;
+  if (role === 'tendon') return tissues.disc;
   if (role === 'disc' || /^Disco/.test(label)) return tissues.disc;
   if (role === 'cartilage' || /^(Cartílago|Tráquea)/.test(label)) return tissues.cartilage;
   if (role === 'muscle' || role === 'diaphragm' || role === 'intercostal' || /^(Bíceps|Tríceps|Deltoides|Flexores|Extensor|Músculos|Cuádriceps|Glúteo|Gastrocnemio|Tibial anterior)/.test(label)) return tissues.muscle;
@@ -74,7 +75,7 @@ export function finishAtlas(scene) {
   scene.traverse(mesh => {
     if (!mesh.isMesh || !mesh.userData.label) return;
     const tissue = tissueFor(mesh.userData);
-    const softTissue = tissue === tissues.muscle || tissue === tissues.lung || mesh.userData.label === 'Tráquea';
+    const softTissue = mesh.userData.role === 'tendon' || tissue === tissues.muscle || tissue === tissues.lung || mesh.userData.label === 'Tráquea';
     mesh.userData.tissue = softTissue ? 'soft' : 'support';
     addSurfaceCoordinates(mesh.geometry);
     const {position} = mesh.geometry.attributes;

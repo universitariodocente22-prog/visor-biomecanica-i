@@ -9,11 +9,30 @@
     ['lateral', 'Inclinación lateral', 'La columna se inclina hacia un lado en el plano frontal.', 'frontal'],
     ['rotacion', 'Rotación axial', 'Los segmentos superiores rotan alrededor del eje longitudinal.', 'superior'],
   ];
+  const spinalRegions = [
+    ['cervical','Cervical','Recorre las siete vértebras cervicales.','lateral'],
+    ['toracica','Torácica','Sigue la región de doce vértebras que se articula con las costillas.','lateral'],
+    ['lumbar','Lumbar','Recorre las cinco vértebras lumbares por encima del sacro.','lateral'],
+    ['sacra','Sacro','Observa el sacro y su extremo inferior, junto a la unión sacrococcígea.','lateral'],
+  ];
+  const curves = [
+    ['cervical','Lordosis cervical','Observa la convexidad hacia anterior desde la vista lateral.','lateral'],
+    ['toracica','Cifosis torácica','Observa la convexidad hacia posterior desde la vista lateral.','lateral'],
+    ['lumbar','Lordosis lumbar','Observa la convexidad hacia anterior de la región lumbar.','lateral'],
+    ['sacra','Cifosis sacra','Sigue la curvatura del sacro desde la vista lateral.','lateral'],
+  ];
   const byPage = {
     9: [gait],
     15: [['sagital','Plano sagital','La flexión se observa de perfil y ocurre alrededor de un eje mediolateral.','lateral'],
       ['frontal','Plano frontal','La abducción aleja el miembro del plano medio.','frontal'],
       ['transversal','Plano transversal','La rotación se observa alrededor de un eje longitudinal.','superior']],
+    19: [
+      ['hueso','Hueso','Identifica las piezas que sostienen el miembro inferior.','oblicua'],
+      ['musculo','Músculo','Compara los grupos superficiales con las estructuras óseas.','oblicua'],
+      ['cartilago','Cartílago','Observa el recubrimiento esquemático de las superficies de contacto de la rodilla.','rodilla'],
+      ['ligamento','Ligamento','Localiza la unión entre fémur y tibia en la cara medial de la rodilla.','rodilla'],
+      ['tendon','Tendón','Sigue el tendón calcáneo desde la pierna hasta su inserción.','tobillo'],
+    ],
     22: [
       ['traccion','Tracción','Las fuerzas se alejan entre sí a lo largo del eje del fémur.','frontal'],
       ['compresion','Compresión','Las fuerzas se dirigen hacia el centro a lo largo del eje del fémur.','frontal'],
@@ -24,6 +43,24 @@
       ['deslizamiento','Deslizamiento','La superficie se traslada respecto a la otra. Se amplía el desplazamiento para hacerlo visible.','lateral'],
       ['giro','Giro','La superficie gira alrededor de un eje sobre la zona de contacto.','oblicua']],
     33: [flexion], 38: [flexion],
+    39: [
+      ['goniometro','Goniómetro','Sigue el brazo móvil y la lectura angular mientras cambia la posición.','frontal'],
+      ['dinamometro','Dinamómetro manual','Observa cómo cambia la indicación al aumentar la fuerza aplicada.','oblicua'],
+      ['emg','Electromiografía','Observa los electrodos y el registro ilustrativo de la actividad eléctrica.','frontal'],
+      ['plataforma','Plataforma de fuerza','Compara la reacción vertical al trasladarse la carga entre los dos apoyos.','lateral-oblicua'],
+      ['opticos','Sistemas ópticos','Sigue los marcadores y su relación con las cámaras durante el movimiento.','frontal'],
+    ],
+    43: [['proyeccion','Centro de masa y apoyo','Sigue la proyección del centro de masa hasta la base de sustentación.','lateral-oblicua']],
+    47: [['alineacion','Referencias de perfil','Recorre oreja, hombro, trocánter, rodilla y maléolo.','lateral']],
+    54: [['silueta','Lectura de la silueta','Compara los segmentos en vista lateral a partir de sus referencias superficiales.','lateral']],
+    60: curves,
+    62: [
+      ['plomada','Plomada','Sigue la referencia vertical para observar la postura de perfil.','lateral'],
+      ['cuadricula','Cuadrícula postural','Compara alturas y alineaciones con una cuadrícula de fondo.','frontal'],
+      ['foto','Fotogrametría','Observa la línea de visión y la posición relativa de las referencias laterales.','lateral-oblicua'],
+    ],
+    83: spinalRegions,
+    85: spinalRegions,
     50: [['base','Cambiar la base de sustentación','Se compara la separación de los apoyos.','frontal'],
       ['altura','Cambiar la altura del centro de masa','La flexión de cadera y rodillas reduce la altura del cuerpo.','lateral']],
     51: [['tobillo','Estrategia de tobillo','El cuerpo se inclina como un bloque alrededor de los tobillos ante una perturbación pequeña.','lateral'],
