@@ -160,6 +160,14 @@ function respiration(root, meshes, spec) {
     return hinge(root, apex, lobes);
   }).filter(Boolean);
   const diaphragm = meshes.find(o => o.userData.role === 'diaphragm');
+  const diaphragmGuide = diaphragm && spec.page !== 99 ? new T.Group() : null;
+  if (diaphragmGuide) {
+    diaphragmGuide.userData.tissue = 'soft';
+    diaphragmGuide.userData.role = 'diaphragm-guide';
+    root.add(diaphragmGuide);
+  }
+  const domeArrow = diaphragmGuide ? arrow(diaphragmGuide, 0x74d6ed, 'Desplazamiento del diafragma') : null;
+  let domeReference;
   let moveDiaphragm;
   let diaphragmDepth = 0;
   let diaphragmWidth = 0;
@@ -167,6 +175,7 @@ function respiration(root, meshes, spec) {
     const box = sizeOf(diaphragm);
     const size = box.getSize(new T.Vector3());
     const middle = box.getCenter(new T.Vector3());
+    domeReference = vec(middle.x, box.max.y, box.max.z + .014);
     moveDiaphragm = deformSurface(diaphragm, p => {
       const medial = Math.abs((p.x - middle.x) / (.55 * size.x));
       const sagittal = Math.abs((p.z - middle.z) / (.61 * size.z));
@@ -208,6 +217,14 @@ function respiration(root, meshes, spec) {
     diaphragmDepth = .021 * amount;
     diaphragmWidth = .037 * bucket;
     moveDiaphragm?.();
+    if (domeArrow) {
+      const change = breathingCurve(mode, Math.min(1, phase + .008))[0] -
+        breathingCurve(mode, Math.max(0, phase - .008))[0];
+      const start = domeReference.clone().add(vec(0, -diaphragmDepth + .012, 0));
+      const end = start.clone().add(vec(0, -.048 * Math.min(1, Math.abs(change) * 55), 0));
+      if (change >= 0) domeArrow(start, end);
+      else domeArrow(end, start);
+    }
 
     const sagittal = spec.page === 100 ? Math.max(0, pump) : 0;
     const lateral = spec.page === 100 ? Math.max(0, bucket) : 0;

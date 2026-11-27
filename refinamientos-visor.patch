@@ -34,7 +34,7 @@
 +      const options = [['all', fullBody ? 'Anatomía completa' : 'Todas'], ['support', 'Huesos y cartílagos'], ['soft', 'Tejidos blandos']];
 +      if (selected.anatomy?.page === 116) options.push(['extensors', 'Destacar extensores de cadera y rodilla']);
 +      if (fullBody) options.push(['human', 'Figura con vestimenta']);
-+      if (file === 'respiracion') options.push(['breathing', 'Pulmones, tráquea y diafragma']);
++      if (file === 'respiracion') options.push(['breathing', 'Pulmones, tráquea y diafragma'], ['thoracic-mechanics', 'Caja torácica, intercostales y diafragma']);
 +      tissueLayer.replaceChildren(...options.map(([id, label]) => makeOption(id, label)));
 +      tissueLayer.value = 'all';
 +      if (camera.hidden) viewer?.setLayer(tissueLayer.value);
@@ -68,7 +68,7 @@
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=guia-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=diafragma-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -85,7 +85,7 @@
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=guia-1'),
++        import('./camara.js?v=diafragma-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

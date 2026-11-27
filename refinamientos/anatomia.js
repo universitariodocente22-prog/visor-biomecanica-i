@@ -10,7 +10,7 @@ import { posturalGuide, spinalGuide } from './guias-anatomicas.js?v=guia-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=guia-1';
 import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=estudio-1';
+import { createMotion, createPlayback } from './movimiento.js?v=diafragma-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -163,8 +163,10 @@ export function setTissueLayer(root, layer) {
     const tissue = mesh.userData.tissue;
     if (!tissue) return;
     const {role, label} = mesh.userData;
-    const breathing = ['lung', 'diaphragm'].includes(role) || label === 'Tráquea';
-    mesh.visible = layer === 'all' || tissue === layer || (layer === 'breathing' && breathing);
+    const breathing = ['lung', 'diaphragm', 'diaphragm-guide'].includes(role) || label === 'Tráquea';
+    const thoracicMechanics = layer === 'thoracic-mechanics' &&
+      (tissue === 'support' || ['diaphragm', 'diaphragm-guide', 'intercostal'].includes(role));
+    mesh.visible = layer === 'all' || tissue === layer || (layer === 'breathing' && breathing) || thoracicMechanics;
   });
 }
 
