@@ -253,6 +253,7 @@ export function createAnatomyViewer(host, showStructure) {
   const point = new THREE.Vector2();
   let tree;
   let playback;
+  let needsRender = true;
   host.append(surface);
 
   function view(name) {
@@ -263,6 +264,7 @@ export function createAnatomyViewer(host, showStructure) {
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
       Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius).add(controls.target);
     controls.update();
+    needsRender = true;
   }
 
   const observer = new ResizeObserver(() => {
@@ -271,6 +273,7 @@ export function createAnatomyViewer(host, showStructure) {
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(host.clientWidth, host.clientHeight);
+    needsRender = true;
     if (firstFrame) view('oblicua');
   });
   observer.observe(host);
@@ -288,6 +291,7 @@ export function createAnatomyViewer(host, showStructure) {
     setLayer(layer) {
       setTissueLayer(tree, layer);
       renderer.invalidate?.();
+      needsRender = true;
     },
     release: releaseAnatomy,
     async load(spec) {
@@ -303,11 +307,15 @@ export function createAnatomyViewer(host, showStructure) {
       renderer.setModel?.(tree);
       playback = createPlayback(tree);
       view('oblicua');
+      needsRender = true;
       renderer.setAnimationLoop(time => {
         if (host.hidden) return;
         const changed = playback?.tick(time);
-        controls.update();
-        renderer.render(scene, camera, changed);
+        const cameraChanged = controls.update();
+        if (needsRender || changed || cameraChanged) {
+          renderer.render(scene, camera, changed);
+          needsRender = false;
+        }
       });
     },
     stop() {

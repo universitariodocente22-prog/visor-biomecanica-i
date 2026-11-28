@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MindARThree } from './vendor/mindar-image-three.prod.js';
-import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=diafragma-1';
+import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=fluidez-1';
 import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
 import { createPlayback } from './movimiento.js?v=diafragma-1';
 
@@ -11,6 +11,9 @@ export function createScanner(container, targets) {
     warmupTolerance: 3, missTolerance: 5
   });
   lightModel(engine.scene, engine.renderer);
+  // MindAR uses the native pixel ratio by default. Cap the 3D overlay
+  // independently of the camera feed and the recognition resolution.
+  engine.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
   const canvas = engine.renderer.domElement;
   const ray = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -24,6 +27,20 @@ export function createScanner(container, targets) {
   let active;
   let playback;
   let generation = 0;
+  let targetDownload;
+
+  function loadTargets(file) {
+    if (targetDownload?.file === file) return targetDownload.blob;
+    const download = {file, blob: fetch(file).then(response => {
+      if (!response.ok) throw new Error('No se pudo descargar el índice de ilustraciones');
+      return response.blob();
+    }).catch(error => {
+      if (targetDownload === download) targetDownload = null;
+      throw error;
+    })};
+    targetDownload = download;
+    return download.blob;
+  }
 
   function clearFigure() {
     generation++;
@@ -182,9 +199,7 @@ export function createScanner(container, targets) {
       const session = {callbacks, started: false};
       run = session;
       try {
-        const response = await fetch(file);
-        if (!response.ok) throw new Error('No se pudo descargar el índice de ilustraciones');
-        const blob = await response.blob();
+        const blob = await loadTargets(file);
         if (run !== session) return;
         const url = URL.createObjectURL(blob);
         try {
