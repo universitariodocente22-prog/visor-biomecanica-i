@@ -19,3 +19,17 @@
 El piloto registra estructuras mediante identificadores FMA y elementos originales del atlas. Se separan las 24 costillas, 12 vértebras, 3 porciones esternales y los cartílagos costales 1–7 de cada lado. La tabla IS-A consultada no ofrece piezas individuales etiquetadas para los cartílagos 8–10. Su ausencia en el piloto es una brecha del activo. Completar el arco costal requerirá segmentaciones con continuidad verificable, para las que TotalSegmentator aporta un punto de comparación.
 
 Mantener el piloto separado de la animación publicada hasta comprobar la unión posterior de cada costilla, la continuidad del arco costal, la excursión del diafragma y el rendimiento en el visor. Documentar las referencias, las diferencias entre límites didácticos y mediciones experimentales y cualquier estructura pendiente antes de replicar el método en las otras escenas.
+
+
+## Resultado de compilación del piloto
+
+Blender exportó 53 piezas anatómicas identificadas. La malla de referencia contiene 222.200 triángulos y la versión simplificada contiene 46.218, con un peso de 976.752 bytes. La mayor distancia muestreada fue de 0,682 mm, calculada entre los vértices de cada versión y la superficie de la otra. Esta medición compara la simplificación con su propia fuente y no mide exactitud clínica.
+
+Para reproducir el piloto, guarda los dos archivos originales de [BodyParts3D IS-A 4.0](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html) en un directorio local llamado `referencias`. Usa `atlas-isa.zip` para el archivo `isa_BP3D_4.0_obj_99.zip` e `isa-elementos.tsv` para `isa_element_parts.txt`. No hace falta extraer manualmente el ZIP.
+
+```sh
+blender -b --python-exit-code 1 --python tools/construir_torax.py -- referencias Torax_Atlas_Referencia.glb
+blender -b --python-exit-code 1 --python tools/optimizar_torax.py -- Torax_Atlas_Referencia.glb Torax_Atlas_Piloto.glb
+```
+
+El segundo comando escribe un informe JSON por estructura. Queda pendiente la inspección visual de la exportación en las tres vistas y la calibración de los movimientos del piloto. No usar las amplitudes de la escena publicada como mediciones fisiológicas.
