@@ -250,7 +250,19 @@ export function createHumanMotion(mesh, clips, animated, page) {
   const coordinateArms = animated ? coordinateGaitArms(mesh) : null;
   const weight = [9, 66].includes(page)
     ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true) : null;
-  const groundForces = weight ? feet.map(() => forceMarker(mesh, 'Reacción del suelo', 0x80d8c8, .17)) : [];
+  if (weight) {
+    for (const part of weight.children) {
+      part.material.depthTest = false;
+      part.material.transparent = true;
+      part.material.toneMapped = false;
+      part.material.depthWrite = false;
+      part.renderOrder = 20;
+    }
+  }
+  const groundForces = weight ? ['derecho', 'izquierdo'].map(side =>
+    forceMarker(mesh, 'Componente vertical de la reacción del suelo · Pie ' + side, 0x80d8c8, .17)) : [];
+  const forward = weight ? forceMarker(mesh, 'Dirección de avance', 0xa1beff, .25) : null;
+  if (forward) forward.rotation.x = Math.PI / 2;
   const pelvis = mesh.getObjectByName('pelvis');
   let active;
   let weights = [1, 1];
@@ -468,11 +480,12 @@ export function createHumanMotion(mesh, clips, animated, page) {
       pad.position.copy(point);
     }
     if (weight) {
-      weight.position.copy(mesh.worldToLocal(pelvis.getWorldPosition(new Vector3())))
-        .add(new Vector3(.155, .31, .035));
+      const hip = mesh.worldToLocal(pelvis.getWorldPosition(point));
+      weight.position.copy(hip).add(new Vector3(0, .31, 0));
+      forward.position.copy(hip).add(new Vector3(.155, .13, .18));
       for (const [i, marker] of groundForces.entries()) {
         marker.visible = contacts[i];
-        marker.position.set(soles[i].x, groundLevel - .171, soles[i].z);
+        marker.position.set(soles[i].x, groundLevel + .003, soles[i].z);
       }
     }
     if (mode === 'sentadilla') return phase < .5 ? 'Descenso con apoyo bilateral' : 'Ascenso con apoyo bilateral';
@@ -481,7 +494,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
   movement.setSupports = positions => {
     for (const [i, {x, z}] of positions.entries()) {
       feet[i].pad.position.set(x, groundLevel + .003, z);
-      groundForces[i]?.position.set(x, groundLevel - .171, z);
+      groundForces[i]?.position.set(x, groundLevel + .003, z);
     }
   };
   movement.supportWeights = () => weights;
