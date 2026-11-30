@@ -76,3 +76,7 @@ Las ilustraciones de apertura de las páginas 9 y 66 muestran el peso, el apoyo 
 ## Variables espaciales de la marcha
 
 La página 108 compara tres huellas esquemáticas con la marcha animada. Las longitudes de paso y zancada se miden en la dirección de avance. El ancho de paso se mide perpendicular a esa dirección. Toca las líneas para identificar cada distancia. Las huellas son un ejemplo independiente del ciclo y se presentan sin escala. Los puntos claros representan referencias de talón. [Definiciones operativas de las variables espaciales](https://pmc.ncbi.nlm.nih.gov/articles/PMC5540886/).
+
+## Planos y ejes anatómicos
+
+La página 15 muestra cada plano junto con el eje de referencia perpendicular. Se puede identificar el eje al tocarlo. Los ejes están dibujados en el centro del esquema corporal, como en la figura 3 del texto guía. Para localizar el eje de una articulación concreta, toma como referencia sus superficies articulares y el movimiento representado. [Referencia visual de planos y ejes](https://www.govinfo.gov/content/pkg/GOVPUB-D101-PURL-LPS122841/pdf/GOVPUB-D101-PURL-LPS122841.pdf#page=31).
