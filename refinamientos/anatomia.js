@@ -6,7 +6,7 @@ import { createHumanMotion } from './locomocion.js?v=apoyo-1';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=movimiento-3';
 import { makeInstruments } from './instrumentos.js?v=valoracion-1';
-import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=huellas-1';
+import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=base-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-2';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
@@ -114,7 +114,7 @@ export async function loadAnatomy(spec) {
       model.userData.motion(lastMode, lastPhase);
     };
   }
-  const posture = [43,47,54,62].includes(spec.page) ? posturalGuide(mesh, spec.page) : null;
+  const posture = [43,47,50,54,62].includes(spec.page) ? posturalGuide(mesh, spec.page) : null;
   if (spec.motion) model.userData.motion = movement ? (mode, phase) => {
     lastMode = mode;
     lastPhase = phase;

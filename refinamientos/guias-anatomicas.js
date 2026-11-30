@@ -146,7 +146,79 @@ export function spinalGuide(root, page) {
   };
 }
 
+function supportBase(root, page) {
+  const host = new T.Group();
+  root.add(host);
+  const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
+  const floor = .010;
+  const footprints = ['r', 'l'].map(side => ({heel: 'foot_' + side, toe: 'ball_' + side}));
+  const surface = new T.BufferGeometry();
+  const positions = new T.BufferAttribute(new Float32Array(18 * 3), 3);
+  surface.setAttribute('position', positions);
+  const platform = new T.Mesh(surface, new T.MeshBasicMaterial({
+    color: 0x47bcaa, transparent: true, opacity: .52, depthWrite: false,
+    side: T.DoubleSide,
+  }));
+  platform.userData = {
+    label: 'Base de sustentación · Contorno estimado de los apoyos', ownedGeometry: true, ownedMaterial: true,
+  };
+  host.add(platform);
+  const border = Array.from({length: 8}, () => line(host, cyan, 'Límite de la base de sustentación', .004));
+  const projection = line(host, gold, 'Proyección vertical del centro de masa', .004, true);
+  const mass = dot(host, gold, 'Centro de masa estimado para la demostración', .025);
+  mass.material.depthTest = false;
+  mass.material.depthWrite = false;
+  mass.renderOrder = 6;
+  const projected = dot(host, cyan, 'Proyección del centro de masa', .017);
+
+  const turn = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+  const halfHull = points => {
+    const half = [];
+    for (const point of points) {
+      while (half.length > 1 && turn(half.at(-2), half.at(-1), point) <= 0) half.pop();
+      half.push(point);
+    }
+    return half.slice(0, -1);
+  };
+
+  return (mode, phase) => {
+    const corners = footprints.flatMap(({heel, toe}) => {
+      const rear = point(heel);
+      const front = point(toe);
+      rear.y = front.y = floor;
+      const forward = front.clone().sub(rear).normalize();
+      const side = v(forward.z, 0, -forward.x);
+      rear.addScaledVector(forward, -.045);
+      front.addScaledVector(forward, .055);
+      return [rear.clone().addScaledVector(side, .043), rear.addScaledVector(side, -.043),
+        front.clone().addScaledVector(side, .059), front.addScaledVector(side, -.059)];
+    });
+    corners.sort((a, b) => a.x - b.x || a.z - b.z);
+    const contour = halfHull(corners).concat(halfHull(corners.reverse()));
+    let i = 0;
+    for (const [index, a] of contour.entries()) {
+      const b = contour[(index + 1) % contour.length];
+      border[index](a, b);
+      if (index < 1 || index === contour.length - 1) continue;
+      for (const vertex of [contour[0], a, b]) positions.setXYZ(i++, vertex.x, vertex.y, vertex.z);
+    }
+    for (const edge of border.slice(contour.length)) edge(v(), v());
+    surface.setDrawRange(0, i);
+    positions.needsUpdate = true;
+    surface.computeBoundingSphere();
+    mass.position.copy(point('pelvis')).add(v(0, .095, .018));
+    projected.position.set(mass.position.x, floor, mass.position.z);
+    const visible = page === 43 || mode === 'altura';
+    mass.visible = projected.visible = visible;
+    const progress = page === 43 ? .08 + .92 * smooth(phase) : 1;
+    projection(mass.position, visible ? mass.position.clone().lerp(projected.position, progress) : mass.position);
+    if (page === 43) return 'Centro de masa estimado · Proyección vertical';
+    return mode === 'base' ? 'Anchura de la base de sustentación' : 'Altura estimada del centro de masa';
+  };
+}
+
 export function posturalGuide(root, page) {
+  if (page === 43 || page === 50) return supportBase(root, page);
   const host = new T.Group();
   root.add(host);
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
@@ -154,16 +226,6 @@ export function posturalGuide(root, page) {
     .map(label => dot(host, cyan, label, .015));
   const projection = line(host, gold, 'Proyección vertical hacia el suelo', .003, true);
   const contour = dots.slice(1).map(() => line(host, cyan, 'Relación entre referencias de perfil'));
-  const com = dot(host, gold, 'Centro de masa estimado para la demostración', .027);
-  const projected = dot(host, cyan, 'Proyección del centro de masa', .022);
-  com.material.depthTest = false;
-  com.material.depthWrite = false;
-  com.renderOrder = 6;
-  const base = new T.Mesh(new T.BoxGeometry(.47, .005, .43), new T.MeshStandardMaterial({
-    color: 0x3f9a8f, transparent: true, opacity: .52, depthWrite: false, roughness: .73,
-  }));
-  base.userData = {label: 'Base de sustentación', ownedGeometry: true, ownedMaterial: true};
-  host.add(base);
   const backboard = new T.Group();
   host.add(backboard);
   for (let i = -5; i <= 5; i++) {
@@ -188,7 +250,6 @@ export function posturalGuide(root, page) {
   const axis = line(camera, cyan, 'Eje óptico · Representación', .003);
   const names = ['Oreja', 'Hombro', 'Trocánter mayor', 'Rodilla', 'Maléolo lateral'];
   return (mode, phase) => {
-    const pelvis = point('pelvis');
     const reference = [
       point('head').add(v(.097, .043, -.022)), point('upperarm_l').add(v(.037, .025, .012)),
       point('thigh_l').add(v(.092, -.020, .014)), point('calf_l').add(v(.062, .001, .02)),
@@ -204,21 +265,15 @@ export function posturalGuide(root, page) {
       marker.scale.setScalar(i === index ? 1.35 : .78);
     }
     for (const [i, link] of contour.entries()) link(reference[i], full && i < index ? reference[i+1] : reference[i]);
-    base.visible = page === 43;
     backboard.visible = mode === 'cuadricula';
     camera.visible = mode === 'foto';
-    com.visible = base.visible;
-    projected.visible = base.visible;
-    com.position.copy(pelvis).add(v(0, .095, .018));
-    projected.position.set(com.position.x, .012, com.position.z);
     const plumb = mode === 'plomada';
-    const top = plumb ? v(.35, 1.73, .04) : com.position;
-    const bottom = plumb ? v(.35, .028, .04) : projected.position;
-    projection(top, plumb || page === 43 ? top.clone().lerp(bottom, smooth(phase) * .92 + .08) : top);
+    const top = v(.35, 1.73, .04);
+    const bottom = v(.35, .028, .04);
+    projection(top, plumb ? top.clone().lerp(bottom, smooth(phase) * .92 + .08) : top);
     const lens = v(.375, 1.10, .09);
     axis(lens, lens.clone().lerp(v(.01, 1.10, .09), smooth(phase)));
     if (full) return names[index] + ' · Referencia superficial aproximada';
-    if (page === 43) return 'Centro de masa y proyección · Modelo ilustrativo';
     return {plomada:'Proyección de la vertical', cuadricula:'Cuadrícula para comparar alturas', foto:'Encuadre y eje óptico'}[mode];
   };
 }
