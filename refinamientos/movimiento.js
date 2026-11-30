@@ -50,17 +50,21 @@ function arrow(parent, color, label) {
   };
 }
 
+function breathingTransition(phase, start, end, from, to, stage) {
+  const duration = end - start;
+  const progress = (phase - start) / duration;
+  const change = to - from;
+  const volume = from + change * rise(.5 * progress);
+  const speed = change * (.5 * Math.PI / duration) * Math.sin(Math.PI * progress);
+  return [volume, stage, speed];
+}
+
 function breathingCurve(mode, phase) {
   const peak = mode === 'forzada' ? .32 : .42;
-  if (phase <= peak) return [rise(.5 * phase / peak), 'Inspiración'];
-  if (mode !== 'forzada') {
-    return [rise(.5 + .5 * (phase - peak) / (1 - peak)), 'Espiración'];
-  }
-  if (phase <= .84) {
-    const fall = rise(.5 * (phase - peak) / (.84 - peak));
-    return [1 - 1.42 * fall, 'Espiración forzada'];
-  }
-  return [-.42 * (1 - rise(.5 * (phase - .84) / .16)), 'Retorno al reposo'];
+  if (phase <= peak) return breathingTransition(phase, 0, peak, 0, 1, 'Inspiración');
+  if (mode !== 'forzada') return breathingTransition(phase, peak, 1, 1, 0, 'Espiración');
+  if (phase <= .84) return breathingTransition(phase, peak, .84, 1, -.42, 'Espiración forzada');
+  return breathingTransition(phase, .84, 1, -.42, 0, 'Retorno al reposo');
 }
 
 function deformSurface(mesh, weightFor, movePoint) {
@@ -195,7 +199,7 @@ function respiration(root, meshes, spec) {
       }
       lastMode = mode;
     }
-    const [volume, stage] = breathingCurve(mode, phase);
+    const [volume, stage, speed] = breathingCurve(mode, phase);
     const amount = volume * (mode === 'esfuerzo' ? 1.45 : 1);
     const pump = mode === 'balde' ? 0 : amount;
     const bucket = mode === 'bomba' ? 0 : amount;
@@ -218,11 +222,9 @@ function respiration(root, meshes, spec) {
     diaphragmWidth = .037 * bucket;
     moveDiaphragm?.();
     if (domeArrow) {
-      const change = breathingCurve(mode, Math.min(1, phase + .008))[0] -
-        breathingCurve(mode, Math.max(0, phase - .008))[0];
       const start = domeReference.clone().add(vec(0, -diaphragmDepth + .012, 0));
-      const end = start.clone().add(vec(0, -.048 * Math.min(1, Math.abs(change) * 55), 0));
-      if (change >= 0) domeArrow(start, end);
+      const end = start.clone().add(vec(0, -.048 * Math.min(1, Math.abs(speed) * .88), 0));
+      if (speed >= 0) domeArrow(start, end);
       else domeArrow(end, start);
     }
 
