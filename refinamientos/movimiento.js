@@ -497,7 +497,20 @@ function loadBone(root, meshes) {
   const bottom = vec(mid.x, box.min.y + .018, mid.z);
   const forces = [arrow(root, 0xf2ac61, 'Fuerza aplicada'),
     arrow(root, 0xf2ac61, 'Fuerza aplicada'), arrow(root, 0x66d6c5, 'Carga transversal')];
-  const rotations = [twistArrow(root, top, 1), twistArrow(root, bottom, -1)];
+  const torque = twistArrow(root, top, -1);
+  const fixtureMaterial = new T.MeshStandardMaterial({color: 0x788999, roughness: .48});
+  const clamp = new T.Mesh(new T.BoxGeometry(.086, .028, .080), fixtureMaterial);
+  clamp.position.copy(bottom).add(vec(0, -.018, 0));
+  clamp.userData = {label: 'Mordaza · Extremo distal fijo', ownedGeometry: true, ownedMaterial: true};
+  root.add(clamp);
+  const supports = [top, bottom].map(contact => {
+    const support = new T.Mesh(new T.ConeGeometry(.023, .045, 4), fixtureMaterial);
+    support.position.copy(contact).add(vec(-.040, 0, 0));
+    support.rotation.z = -Math.PI / 2;
+    support.userData = {label: 'Apoyo de flexión', ownedGeometry: true};
+    root.add(support);
+    return support;
+  });
   let load = 0;
   let kind;
   const deform = deformSurface(femur, p =>
@@ -511,9 +524,9 @@ function loadBone(root, meshes) {
     } else if (kind === 'cizalla') {
       p.x += .022 * t * load;
     } else if (kind === 'flexion') {
-      p.x += .033 * (1 - t * t) * load;
+      p.x -= .033 * (1 - t * t) * load;
     } else if (kind === 'torsion') {
-      const angle = .35 * t * load;
+      const angle = .56 * Math.max(0, (p.y - bottom.y) / (top.y - bottom.y)) * load;
       const dx = p.x - mid.x;
       const dz = p.z - mid.z;
       p.x = mid.x + dx * Math.cos(angle) + dz * Math.sin(angle);
@@ -525,11 +538,9 @@ function loadBone(root, meshes) {
     kind = mode;
     deform();
     const len = .038 + .074 * load;
-    const twist = mode === 'torsion';
-    for (const [i, handle] of rotations.entries()) {
-      handle.visible = twist;
-      handle.rotation.y = (i === 0 ? -.4 : .4) * load;
-    }
+    torque.visible = clamp.visible = mode === 'torsion';
+    torque.rotation.y = .56 * load;
+    for (const support of supports) support.visible = mode === 'flexion';
     for (const link of forces) link(mid, mid);
     if (mode === 'traccion') {
       forces[0](top, top.clone().add(vec(0, len, 0)));
@@ -541,7 +552,10 @@ function loadBone(root, meshes) {
       const lower = mode === 'flexion' ? -1 : 1;
       forces[0](top.clone().add(vec(-len, 0, 0)), top);
       forces[1](bottom.clone().add(vec(lower * len, 0, 0)), bottom);
-      if (mode === 'flexion') forces[2](mid.clone().add(vec(len, 0, 0)), mid);
+      if (mode === 'flexion') {
+        const displaced = mid.clone().add(vec(-.033 * load, 0, 0));
+        forces[2](displaced.clone().add(vec(len, 0, 0)), displaced);
+      }
     }
     return phase <= .5 ? 'Aumenta la carga · Deformación amplificada'
       : 'Disminuye la carga · Deformación amplificada';
