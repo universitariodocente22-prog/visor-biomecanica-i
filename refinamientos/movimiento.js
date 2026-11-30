@@ -381,7 +381,11 @@ function elbow(root, meshes, page) {
   const ulna = meshes.find(o => o.userData.label.startsWith('Ulna'));
   const biceps = meshes.find(o => o.userData.label.startsWith('Bíceps'));
   const center = pivotOf(humerus, 'bottom', .04).lerp(pivotOf(ulna, 'top', .065), .55);
-  const gauge = [33, 38].includes(page) ? goniometer(root, center, humerus, radius) : null;
+  const withGauge = page === 33 || page === 38;
+  // Calibration for the mmss atlas mesh: sagittal center selected to limit the
+  // drift of the radial head and proximal ulna relative to the distal humerus.
+  if (withGauge) center.setY(1.043).setZ(.0721);
+  const gauge = withGauge ? goniometer(root, center, humerus, radius) : null;
   const forearm = hinge(root, center, meshes.filter(o => o === radius || o === ulna || /^(Carpo|Metacarpo|Falanges|Flexores|Extensor de los dedos|Músculos intrínsecos)/.test(o.userData.label)));
   const muscles = meshes.filter(o => o === biceps || /^(Braquial|Braquiorradial|Tríceps)/.test(o.userData.label));
   const insertions = muscles.map(mesh => {
