@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
-import { createHumanMotion } from './locomocion.js?v=estudio-1';
-import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=guia-1';
+import { createHumanMotion } from './locomocion.js?v=movimiento-2';
+import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=estudio-1';
 import { makeInstruments } from './instrumentos.js?v=guia-1';
 import { posturalGuide, spinalGuide } from './guias-anatomicas.js?v=guia-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=guia-1';
-import { lightModel } from './iluminacion-estudio.js?v=estudio-1';
+import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
 import { createMotion, createPlayback } from './movimiento.js?v=diafragma-1';
 

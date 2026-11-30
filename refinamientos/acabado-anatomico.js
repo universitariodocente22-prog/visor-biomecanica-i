@@ -1,18 +1,22 @@
-import { Color, Float32BufferAttribute, MeshStandardMaterial } from 'three';
-import { addSurfaceCoordinates, addSurfaceRelief } from './microrrelieve.js?v=estudio-1';
+import { Color, Float32BufferAttribute, MeshStandardMaterial, Vector3 } from 'three';
+import { addSurfaceCoordinates, addSurfaceRelief } from './microrrelieve.js?v=movimiento-2';
 
 const tissues = {
   bone: {
-    color: 0xc9ad88, roughness: .62, variation: .16, scale: 105,
-    frequency: [830, 720, 830], height: .00034, grain: .56, roughnessDelta: .23,
+    color: 0xd6be9a, roughness: .64, variation: .10, scale: 78,
+    frequency: [720, 650, 720], height: .00024, grain: .40, roughnessDelta: .18,
   },
   cartilage: {
-    color: 0x8b9d94, roughness: .43, variation: .10, scale: 115,
+    color: 0x86a299, roughness: .38, variation: .08, scale: 92,
     frequency: [480, 460, 480], height: .00014, grain: .23, roughnessDelta: .18,
   },
   muscle: {
-    color: 0xa4534b, roughness: .49, variation: .28, scale: 115,
-    frequency: [960, 105, 960], height: .00026, grain: .48, roughnessDelta: .21, fiber: .64,
+    color: 0x995049, roughness: .51, variation: .15, scale: 62,
+    frequency: [400, 62, 400], height: .00027, grain: .55, roughnessDelta: .16, fiber: .74,
+  },
+  tendon: {
+    color: 0xe2d1b7, roughness: .35, variation: .065, scale: 85,
+    frequency: [490, 82, 490], height: .00015, grain: .23, roughnessDelta: .11, fiber: .48,
   },
   lung: {
     color: 0xb77579, roughness: .46, variation: .16, scale: 160,
@@ -52,21 +56,80 @@ export function finishHuman(scene, skin) {
 
 function tissueFor({label = '', role}) {
   if (role === 'lung') return tissues.lung;
-  if (role === 'tendon') return tissues.disc;
+  if (role === 'tendon' || /^Tend[oó]n/.test(label)) return tissues.tendon;
   if (role === 'disc' || /^Disco/.test(label)) return tissues.disc;
   if (role === 'cartilage' || /^(Cartílago|Tráquea)/.test(label)) return tissues.cartilage;
   if (role === 'muscle' || role === 'diaphragm' || role === 'intercostal' || /^(Bíceps|Tríceps|Deltoides|Flexores|Extensor|Músculos|Cuádriceps|Glúteo|Gastrocnemio|Tibial anterior)/.test(label)) return tissues.muscle;
   return tissues.bone;
 }
 
+function longitudinalAxis(position) {
+  // Approximate the predominant direction on elongated rest meshes.
+  const step = Math.max(1, Math.ceil(position.count / 512));
+  const center = new Vector3();
+  const sample = new Vector3();
+  let count = 0;
+  for (let i = 0; i < position.count; i += step) {
+    center.add(sample.fromBufferAttribute(position, i));
+    count++;
+  }
+  center.divideScalar(count);
+  let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+  for (let i = 0; i < position.count; i += step) {
+    const {x, y, z} = sample.fromBufferAttribute(position, i).sub(center);
+    xx += x * x; xy += x * y; xz += x * z;
+    yy += y * y; yz += y * z; zz += z * z;
+  }
+  const axis = xx > yy && xx > zz ? new Vector3(1, 0, 0)
+    : yy >= zz ? new Vector3(0, 1, 0) : new Vector3(0, 0, 1);
+  const weighted = a => sample.set(
+    xx * a.x + xy * a.y + xz * a.z,
+    xy * a.x + yy * a.y + yz * a.z,
+    xz * a.x + yz * a.y + zz * a.z,
+  );
+  for (let i = 0; i < 7; i++) axis.copy(weighted(axis).normalize());
+  return axis.dot(weighted(axis)) > .64 * (xx + yy + zz) ? axis : null;
+}
+
 function surfaceVariation(x, y, z, tissue) {
   const scale = tissue.scale;
-  const broad = Math.sin(scale * (.34 * x + .59 * y - .73 * z)) *
-    Math.sin(scale * (z + .31 * x - .19 * y));
-  const fine = tissue === tissues.muscle
-    ? Math.sin(scale * (2.1 * x + .23 * y + 1.65 * z) + 1.3 * Math.sin(y * 23))
-    : Math.sin(scale * (2.9 * x - 1.6 * y)) * Math.sin(scale * (2.6 * z + .91 * y));
-  return 1 + tissue.variation * (.68 * broad + .32 * fine);
+  const broad = Math.sin(.55 * scale * (x + y + .71 * z)) *
+    Math.sin(.38 * scale * (z + .41 * y - .31 * x));
+  const fine = Math.sin(scale * (1.18 * x + .66 * y + .44 * z));
+  return 1 + tissue.variation * (.75 * broad + .25 * fine);
+}
+
+function surfaceCurvature(geometry) {
+  const {position, normal} = geometry.attributes;
+  const index = geometry.index;
+  if (!normal || !position.count) return null;
+  const curvature = new Float32Array(position.count);
+  const incidence = new Uint16Array(position.count);
+
+  function edge(a, b) {
+    const x = position.getX(b) - position.getX(a);
+    const y = position.getY(b) - position.getY(a);
+    const z = position.getZ(b) - position.getZ(a);
+    const distance = Math.hypot(x, y, z);
+    if (distance < 1e-7) return;
+    curvature[a] += (normal.getX(a) * x + normal.getY(a) * y + normal.getZ(a) * z) / distance;
+    curvature[b] -= (normal.getX(b) * x + normal.getY(b) * y + normal.getZ(b) * z) / distance;
+    incidence[a]++;
+    incidence[b]++;
+  }
+
+  const size = index?.count ?? position.count;
+  const vertex = i => index ? index.getX(i) : i;
+  for (let i = 0; i + 2 < size; i += 3) {
+    const a = vertex(i);
+    const b = vertex(i + 1);
+    const c = vertex(i + 2);
+    edge(a, b);
+    edge(b, c);
+    edge(c, a);
+  }
+  for (let i = 0; i < curvature.length; i++) curvature[i] /= incidence[i] || 1;
+  return curvature;
 }
 
 // Cache the finish with the source asset. Animated meshes clone geometry only
@@ -75,14 +138,19 @@ export function finishAtlas(scene) {
   scene.traverse(mesh => {
     if (!mesh.isMesh || !mesh.userData.label) return;
     const tissue = tissueFor(mesh.userData);
-    const softTissue = mesh.userData.role === 'tendon' || tissue === tissues.muscle || tissue === tissues.lung || mesh.userData.label === 'Tráquea';
+    const softTissue = tissue === tissues.tendon || tissue === tissues.muscle || tissue === tissues.lung || mesh.userData.label === 'Tráquea';
     mesh.userData.tissue = softTissue ? 'soft' : 'support';
-    addSurfaceCoordinates(mesh.geometry);
     const {position} = mesh.geometry.attributes;
+    const fibrous = tissue === tissues.muscle || tissue === tissues.tendon;
+    const axis = fibrous ? longitudinalAxis(position) : null;
+    addSurfaceCoordinates(mesh.geometry, axis);
     const colors = new Float32Array(position.count * 3);
+    const curvature = surfaceCurvature(mesh.geometry);
     const base = new Color(tissue.color).convertSRGBToLinear();
     for (let i = 0; i < position.count; i++) {
-      const shade = surfaceVariation(position.getX(i), position.getY(i), position.getZ(i), tissue);
+      // Restrained form contrast based on concavity of the actual mesh.
+      const form = Math.max(.73, Math.min(1.04, 1 - 1.7 * (curvature?.[i] ?? 0)));
+      const shade = form * surfaceVariation(position.getX(i), position.getY(i), position.getZ(i), tissue);
       colors[i * 3] = base.r * shade;
       colors[i * 3 + 1] = base.g * shade;
       colors[i * 3 + 2] = base.b * shade;
@@ -96,6 +164,7 @@ export function finishAtlas(scene) {
       vertexColors: true, roughness: tissue.roughness, metalness: 0,
       opacity, transparent, side, depthWrite: !transparent, envMapIntensity: .81,
     });
-    addSurfaceRelief(mesh.material, {...tissue, roughness: tissue.roughnessDelta});
+    const relief = fibrous && !axis ? {...tissue, frequency: [360, 360, 360], fiber: 0} : tissue;
+    addSurfaceRelief(mesh.material, {...relief, roughness: tissue.roughnessDelta});
   });
 }
