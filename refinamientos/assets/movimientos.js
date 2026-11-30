@@ -1,6 +1,7 @@
 (() => {
   const normal = ['normal', 'Respiración tranquila', 'El diafragma desciende y la caja torácica se expande en la inspiración. En la espiración tranquila vuelven hacia la posición de reposo.', 'oblicua'];
   const gait = ['marcha', 'Marcha', 'Distingue el contacto inicial, el apoyo y el balanceo. En la marcha hay dos periodos de doble apoyo por ciclo.', 'lateral'];
+  const walkingForces = ['marcha', 'Marcha', 'Ocre: peso. Verde: componente vertical de la reacción del suelo en cada apoyo. Azul: dirección de avance. Las flechas indican dirección, sin escala de magnitud.', 'lateral-derecha'];
   const flexion = ['flexion-codo', 'Flexión y extensión', 'Compara el brazo fijo alineado con el húmero y el brazo móvil que acompaña el antebrazo.', 'lateral-derecha'];
   const squat = ['sentadilla', 'Descenso y ascenso', 'Observa la flexión de cadera, rodilla y tobillo y la dirección de la carga sobre la barra. El apoyo se mantiene durante todo el ciclo.', 'lateral-oblicua'];
   const curve = [
@@ -22,7 +23,7 @@
     ['sacra','Cifosis sacra','Sigue la curvatura del sacro desde la vista lateral.','lateral'],
   ];
   const byPage = {
-    9: [gait],
+    9: [walkingForces],
     15: [['sagital','Plano sagital','La flexión se observa de perfil y ocurre alrededor de un eje mediolateral.','lateral'],
       ['frontal','Plano frontal','La abducción aleja el miembro del plano medio.','frontal'],
       ['transversal','Plano transversal','La rotación se observa alrededor de un eje longitudinal.','superior']],
@@ -66,7 +67,7 @@
     51: [['tobillo','Estrategia de tobillo','El cuerpo se inclina como un bloque alrededor de los tobillos ante una perturbación pequeña.','lateral'],
       ['cadera','Estrategia de cadera','El tronco y las piernas se mueven en sentidos opuestos alrededor de la cadera.','lateral'],
       ['paso','Estrategia de paso','Un pie avanza para ampliar la base de apoyo en la dirección de la perturbación.','lateral']],
-    66: [gait],
+    66: [walkingForces],
     72: [['abierta','Cadena abierta','El pie queda libre y la pierna gira respecto al muslo.','lateral'],
       ['cerrada','Cadena cerrada','El pie permanece fijo mientras flexionan la cadera, la rodilla y el tobillo.','lateral']],
     74: [['angulo','Tracción de 45° a 135°','La flecha de tracción y sus componentes longitudinal y perpendicular cambian con el ángulo.','lateral']],

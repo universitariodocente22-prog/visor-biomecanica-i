@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
-import { createHumanMotion } from './locomocion.js?v=movimiento-2';
+import { createHumanMotion } from './locomocion.js?v=apoyo-1';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=movimiento-3';
 import { makeInstruments } from './instrumentos.js?v=valoracion-1';

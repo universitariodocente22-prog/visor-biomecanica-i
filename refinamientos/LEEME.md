@@ -68,3 +68,7 @@ Las escenas de goniometría incorporan un instrumento graduado y una lectura de 
 ## Animaciones guiadas de las ilustraciones restantes
 
 El catálogo activa una demostración en cada una de sus 27 ilustraciones. El miembro inferior distingue el tendón calcáneo de BodyParts3D (FJ1405) y las representaciones esquemáticas de cartílago y ligamento colateral medial. Los cinco instrumentos de valoración incluyen registros y vectores ilustrativos. Las escenas posturales muestran referencias de superficie o una proyección estimada del centro de masa, y las escenas de columna recorren la anatomía vértebra por vértebra.
+
+## Dirección de fuerzas durante la marcha
+
+Las ilustraciones de apertura de las páginas 9 y 66 muestran el peso, el apoyo y la dirección de avance. En el visor, la flecha verde de cada pie nace en el marcador de apoyo y señala la componente vertical de la reacción del suelo mientras dura el contacto. En doble apoyo aparecen dos flechas. La flecha azul señala hacia delante mientras el modelo reproduce la marcha en el sitio. Se usa la pelvis como referencia visual aproximada para colocar el indicador del peso. Las flechas son cualitativas y tienen longitud fija. El marcador plantar representa una referencia del apoyo, diferenciada del centro de presión medido en una plataforma. Para la distinción entre componentes de la reacción del suelo, véase [Muscle forces and the demands of turning while walking](https://pmc.ncbi.nlm.nih.gov/articles/PMC12182865/).
