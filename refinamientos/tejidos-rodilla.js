@@ -8,9 +8,10 @@ function covering(bone, limits, label) {
   const visible = [];
   for (let i=0;i<(index?.count ?? position.count);i+=3) {
     const corners = [i, i+1, i+2].map(n => index ? index.getX(n) : n);
+    const averageX = corners.reduce((sum, n) => sum + position.getX(n), 0)/3;
     const averageY = corners.reduce((sum, n) => sum + position.getY(n), 0)/3;
     const averageNormal = corners.reduce((sum, n) => sum + normal.getY(n), 0)/3;
-    if (!limits(averageY, averageNormal)) continue;
+    if (!limits(averageX, averageY, averageNormal)) continue;
     for (const n of corners) {
       for (const [axis, getter] of ['getX','getY','getZ'].entries()) {
         visible.push(position[getter](n) + .0026*normal[getter](n));
@@ -73,11 +74,21 @@ export function tissueDemo(root) {
   const femur = bones.find(n => n.userData.label.startsWith('Fémur'));
   const tibia = bones.find(n => n.userData.label.startsWith('Tibia'));
   const low = new T.Box3().setFromObject(femur).min.y;
-  const high = new T.Box3().setFromObject(tibia).max.y;
-  const cartilage = [
-    covering(femur, (y,ny) => y < low + .028 && ny < .18, 'Cartílago femoral · Demostración esquemática'),
-    covering(tibia, (y,ny) => y > high - .012 && ny > .32, 'Cartílago tibial · Demostración esquemática'),
-  ];
+  const tibialBounds = new T.Box3().setFromObject(tibia);
+  const high = tibialBounds.max.y;
+  // Right limb in the source atlas. Larger X is its medial side. Leave the
+  // central intercondylar region outside these tibiofemoral patches.
+  const midline = (tibialBounds.min.x + tibialBounds.max.x) / 2;
+  const cartilage = [-1, 1].flatMap(side => {
+    const region = side > 0 ? 'medial' : 'lateral';
+    const inCompartment = x => side * (x - midline) > .0045;
+    return [
+      covering(femur, (x, y, ny) => inCompartment(x) && y < low + .028 && ny < -.10,
+        'Cartílago del cóndilo femoral ' + region + ' · Esquema'),
+      covering(tibia, (x, y, ny) => inCompartment(x) && y > high - .016 && ny > .55,
+        'Cartílago de la meseta tibial ' + region + ' · Esquema'),
+    ];
+  });
   const ligament = medialLigament(femur, tibia, high);
   root.add(...cartilage,ligament);
   let activeMode;
@@ -121,7 +132,7 @@ export function tissueDemo(root) {
     return ({
       hueso:'Fémur, tibia, fíbula y patela',
       musculo:'Músculos de cadera, muslo, pierna y pie',
-      cartilago:'Cartílago articular · Superficies de contacto',
+      cartilago:'Cartílago tibiofemoral · Compartimentos medial y lateral',
       ligamento:'Ligamento · Unión entre huesos',
       tendon:'Tendón calcáneo · Inserción en el calcáneo',
     })[mode];

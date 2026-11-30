@@ -29,7 +29,7 @@
     19: [
       ['hueso','Hueso','Identifica las piezas que sostienen el miembro inferior.','oblicua'],
       ['musculo','Músculo','Compara los grupos superficiales con las estructuras óseas.','oblicua'],
-      ['cartilago','Cartílago','Observa el recubrimiento esquemático de las superficies de contacto de la rodilla.','rodilla'],
+      ['cartilago','Cartílago','Distingue el recubrimiento esquemático de cóndilos y mesetas tibiales en los compartimentos medial y lateral.','rodilla'],
       ['ligamento','Ligamento','Localiza la unión entre fémur y tibia en la cara medial de la rodilla.','rodilla'],
       ['tendon','Tendón','Sigue el tendón calcáneo desde la pierna hasta su inserción.','tobillo'],
     ],
