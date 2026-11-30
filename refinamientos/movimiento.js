@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { appendCostalMargin, costalHead } from './arco-costal.js?v=arco-1';
 
 const yAxis = new T.Vector3(0, 1, 0);
 const vec = (x, y, z) => new T.Vector3(x, y, z);
@@ -68,14 +69,14 @@ function breathingCurve(mode, phase) {
 }
 
 function deformSurface(mesh, weightFor, movePoint) {
-  mesh.geometry = mesh.geometry.clone();
+  if (!mesh.userData.ownedGeometry) mesh.geometry = mesh.geometry.clone();
   mesh.userData.deforming = true;
   const position = mesh.geometry.attributes.position;
   const rest = position.array.slice();
   const weights = new Float32Array(position.count);
   const value = new T.Vector3();
   for (let i = 0; i < position.count; i++) {
-    weights[i] = weightFor(value.fromArray(rest, i * 3));
+    weights[i] = weightFor(value.fromArray(rest, i * 3), i);
   }
   return () => {
     for (let i = 0; i < position.count; i++) {
@@ -100,42 +101,34 @@ function respiration(root, meshes, spec) {
   const airway = air ? pivotOf(trachea, 'top') : null;
   const ribs = meshes.filter(o => o.userData.role === 'rib').map(mesh => {
     const {side, level} = mesh.userData;
-    const box = sizeOf(mesh);
-    const {position} = mesh.geometry.attributes;
-    const pivot = new T.Vector3();
-    const point = new T.Vector3();
-    const target = vec(side > 0 ? box.min.x : box.max.x, box.max.y, box.min.z);
-    let nearest = Infinity;
-    for (let i = 0; i < position.count; i++) {
-      point.fromBufferAttribute(position, i);
-      const distance = point.distanceToSquared(target);
-      if (distance < nearest) {
-        pivot.copy(point);
-        nearest = distance;
-      }
-    }
+    const pivot = costalHead(mesh, side);
     const rig = hinge(root, pivot, [mesh]);
-    return {side, level, pivot, rig, mesh};
+    return {side, level, pivot, rig, mesh, matrix: new T.Matrix4()};
   });
   const sternumMesh = meshes.find(o => o.userData.role === 'sternum');
   const sternumPivot = centerOf(sternumMesh);
   const sternum = hinge(root, sternumPivot, [sternumMesh]);
   const ribPosition = new T.Vector3();
   const sternumPosition = new T.Vector3();
+  const sternumMatrix = new T.Matrix4();
   const cartilages = meshes.filter(o => o.userData.role === 'cartilage').map(mesh => {
     const {side, level} = mesh.userData;
     const rib = ribs.find(candidate => candidate.side === side && candidate.level === level);
     const box = sizeOf(mesh);
     const medial = side > 0 ? box.min.x : -box.max.x;
     const lateral = side > 0 ? box.max.x : -box.min.x;
-    return deformSurface(mesh,
-      p => T.MathUtils.smoothstep(p.x * side, medial, lateral),
-      (p, attachment) => {
-        ribPosition.copy(p).sub(rib.pivot).applyMatrix4(rib.rig.matrix);
-        sternumPosition.copy(p).sub(sternumPivot).applyMatrix4(sternum.matrix);
-        p.copy(sternumPosition).lerp(ribPosition, attachment);
-      });
+    return {mesh, side, level, rib, weight: p => T.MathUtils.smoothstep(p.x * side, medial, lateral)};
   });
+  appendCostalMargin(root, ribs, cartilages);
+  const origin = new T.Matrix4();
+  for (const cartilage of cartilages) {
+    cartilage.upper = cartilage.parent ? new T.Matrix4() : sternumMatrix;
+    cartilage.deform = deformSurface(cartilage.mesh, cartilage.weight, (p, attachment) => {
+      ribPosition.copy(p).applyMatrix4(cartilage.rib.matrix);
+      sternumPosition.copy(p).applyMatrix4(cartilage.upper);
+      p.copy(sternumPosition).lerp(ribPosition, attachment);
+    });
+  }
   let expansion = 0;
   let elevation = 0;
   const intercostals = meshes.filter(mesh => mesh.userData.role === 'intercostal').map(mesh =>
@@ -203,17 +196,29 @@ function respiration(root, meshes, spec) {
     const amount = volume * (mode === 'esfuerzo' ? 1.45 : 1);
     const pump = mode === 'balde' ? 0 : amount;
     const bucket = mode === 'bomba' ? 0 : amount;
-    for (const {rig, side, level} of ribs) {
+    for (const {rig, side, level, pivot, matrix} of ribs) {
       const upper = 1 - range((level - 3) / 8, 0, 1);
       const lower = range((level - 2) / 8, 0, 1);
       rig.rotation.set(-(.027 + .076 * upper) * pump, 0,
         side * (.019 + .088 * lower) * bucket, 'XYZ');
       rig.updateMatrix();
+      matrix.multiplyMatrices(rig.matrix, origin.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
     }
     sternum.position.copy(sternumPivot).add(vec(0, .009 * pump, .010 * pump));
     sternum.rotation.x = -.027 * pump;
     sternum.updateMatrix();
-    for (const deform of cartilages) deform();
+    sternumMatrix.multiplyMatrices(sternum.matrix,
+      origin.makeTranslation(-sternumPivot.x, -sternumPivot.y, -sternumPivot.z));
+    for (const cartilage of cartilages) {
+      if (cartilage.parent) {
+        const {upper, rib} = cartilage.parent;
+        const e = cartilage.upper.elements;
+        for (let j = 0; j < e.length; j++) {
+          e[j] = T.MathUtils.lerp(upper.elements[j], rib.matrix.elements[j], cartilage.parentWeight);
+        }
+      }
+      cartilage.deform();
+    }
     elevation = .007 * amount;
     expansion = .039 * bucket;
     for (const deform of intercostals) deform();
