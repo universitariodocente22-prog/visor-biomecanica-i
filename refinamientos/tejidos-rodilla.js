@@ -27,6 +27,45 @@ function covering(bone, limits, label) {
   return layer;
 }
 
+function boneContact(bone, estimate) {
+  const {position} = bone.geometry.attributes;
+  const index = bone.geometry.index;
+  const triangle = new T.Triangle();
+  const closest = new T.Vector3();
+  const contact = new T.Vector3();
+  let best = Infinity;
+  const vertex = i => index ? index.getX(i) : i;
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    triangle.a.fromBufferAttribute(position, vertex(i));
+    triangle.b.fromBufferAttribute(position, vertex(i + 1));
+    triangle.c.fromBufferAttribute(position, vertex(i + 2));
+    triangle.closestPointToPoint(estimate, closest);
+    const distance = closest.distanceToSquared(estimate);
+    if (distance < best) {
+      contact.copy(closest);
+      best = distance;
+    }
+  }
+  return contact;
+}
+
+function medialLigament(femur, tibia, tibialTop) {
+  // Estimates in the neutral pose of this atlas. The superficial component
+  // reaches the medial tibial shaft distal to the joint.
+  const proximal = boneContact(femur, v(-.051, .425, .092));
+  const distal = boneContact(tibia, v(-.058, tibialTop - .060, .072));
+  const aboveJoint = proximal.clone().lerp(distal, .38).add(v(.029, 0, .002));
+  const belowJoint = proximal.clone().lerp(distal, .68).add(v(.025, 0, 0));
+  const path = new T.CatmullRomCurve3([proximal, aboveJoint, belowJoint, distal]);
+  const band = new T.Mesh(
+    new T.TubeGeometry(path, 24, .0048, 12, false),
+    new T.MeshStandardMaterial({color: 0xba8351, roughness: .58}),
+  );
+  band.userData = {label: 'Ligamento colateral medial superficial · Esquema de inserciones',
+    ownedGeometry: true, ownedMaterial: true};
+  return band;
+}
+
 export function tissueDemo(root) {
   const bones = root.children.filter(n => n.isMesh && n.userData.tissue === 'support');
   const muscles = root.children.filter(n => n.isMesh && n.userData.tissue === 'soft' && n.userData.role !== 'tendon');
@@ -39,12 +78,7 @@ export function tissueDemo(root) {
     covering(femur, (y,ny) => y < low + .028 && ny < .18, 'Cartílago femoral · Demostración esquemática'),
     covering(tibia, (y,ny) => y > high - .012 && ny > .32, 'Cartílago tibial · Demostración esquemática'),
   ];
-  const ligament = new T.Mesh(
-    new T.TubeGeometry(new T.CatmullRomCurve3([v(-.059,.424,.091), v(-.057,.388,.093),
-      v(-.062,.360,.081), v(-.067,.324,.079)]),32,.0057,14,false),
-    new T.MeshStandardMaterial({color:0xe3bd86, roughness:.54}),
-  );
-  ligament.userData = {label:'Ligamento colateral medial · Representación esquemática',ownedGeometry:true,ownedMaterial:true};
+  const ligament = medialLigament(femur, tibia, high);
   root.add(...cartilage,ligament);
   let activeMode;
   for (const part of [...bones,...muscles,tendon].filter(Boolean)) {
