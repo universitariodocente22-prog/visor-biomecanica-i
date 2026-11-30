@@ -84,7 +84,7 @@
       ['bomba','Asa de bomba','Las costillas superiores y el esternón ascienden y avanzan. Obsérvalo de perfil.','lateral'],
       ['balde','Asa de balde','Las porciones laterales de las costillas inferiores ascienden y se separan. Obsérvalo de frente.','frontal']],
     104: [gait, ['trote','Trote','Observa la oscilación de los brazos y la transición entre apoyo y vuelo.','lateral'], ['carrera','Carrera','Se alternan el apoyo de una pierna y el vuelo, cuando los dos pies están en el aire.','lateral']],
-    108: [['marcha','Marcha desde arriba','Compara las huellas de la lámina con los apoyos. Un paso va de un pie al otro; una zancada va de un apoyo al siguiente del mismo pie.','superior']],
+    108: [['marcha','Marcha desde arriba','Junto al modelo, las huellas muestran un ejemplo sin escala. Ocre: longitud de paso. Violeta: longitud de zancada. Verde: ancho de paso. Toca cada línea para ver su definición.','superior']],
     116: [squat],
   };
   for (const figure of window.biomecanicaCatalog.figures) {
