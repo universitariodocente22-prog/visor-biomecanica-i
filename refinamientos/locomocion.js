@@ -99,6 +99,82 @@ function makeRig(mesh) {
   };
 }
 
+function coordinateGaitArms(mesh) {
+  const thorax = mesh.getObjectByName('spine_03');
+  const sides = ['r', 'l'].map(side => {
+    const bone = name => mesh.getObjectByName(name + '_' + side);
+    return {
+      shoulder: bone('upperarm'), forearm: bone('lowerarm'), hand: bone('hand'),
+      index: bone('index_01'), pinky: bone('pinky_01'),
+      thigh: bone('thigh'), knee: bone('calf'),
+    };
+  });
+  const lateral = new Vector3(1, 0, 0);
+  const vertical = new Vector3(0, 1, 0);
+  const modelOrientation = new Quaternion();
+  const parentOrientation = new Quaternion();
+  const localAxis = new Vector3();
+  const rotation = new Quaternion();
+  const first = new Vector3();
+  const second = new Vector3();
+  const axial = new Vector3();
+  const radial = new Vector3();
+  const neutral = new Vector3();
+  const cross = new Vector3();
+
+  function difference(from, to, result) {
+    mesh.worldToLocal(from.getWorldPosition(first));
+    mesh.worldToLocal(to.getWorldPosition(second));
+    return result.subVectors(second, first);
+  }
+
+  function rotateInModel(bone, axis, angle) {
+    bone.parent.getWorldQuaternion(parentOrientation).invert().multiply(modelOrientation);
+    localAxis.copy(axis).applyQuaternion(parentOrientation);
+    bone.quaternion.premultiply(rotation.setFromAxisAngle(localAxis, angle));
+  }
+
+  function transverseAngle(joint) {
+    const line = difference(sides[0][joint], sides[1][joint], axial);
+    return Math.atan2(line.z, line.x);
+  }
+
+  function sagittalAngle(from, to) {
+    const segment = difference(from, to, axial);
+    return Math.atan2(segment.z, -segment.y);
+  }
+
+  return mode => {
+    mesh.updateWorldMatrix(true, true);
+    if (mode === 'trote') {
+      mesh.getWorldQuaternion(modelOrientation);
+      const pelvisYaw = transverseAngle('thigh');
+      const shoulderYaw = transverseAngle('shoulder');
+      // The illustrative Jog clip turns both girdles together. Keep the legs
+      // and give the upper body a modest counter-rotation for this clip.
+      rotateInModel(thorax, vertical, shoulderYaw + .75 * pelvisYaw);
+      for (const [i, arm] of sides.entries()) {
+        const opposite = sides[1 - i];
+        const thighFlex = sagittalAngle(opposite.thigh, opposite.knee);
+        const targetSwing = -.14 + .47 * (thighFlex - .34);
+        const swing = sagittalAngle(arm.shoulder, arm.forearm);
+        rotateInModel(arm.shoulder, lateral, swing - targetSwing);
+      }
+    }
+    for (const {forearm, hand, index, pinky} of sides) {
+      // Twist around the forearm's long axis so the wrist and hand follow
+      // together while the elbow keeps its flexion trajectory.
+      difference(forearm, hand, axial).normalize();
+      difference(pinky, index, radial);
+      radial.addScaledVector(axial, -radial.dot(axial)).normalize();
+      neutral.crossVectors(axial, lateral).normalize();
+      const twist = Math.atan2(cross.crossVectors(radial, neutral).dot(axial), radial.dot(neutral));
+      localAxis.copy(hand.position).normalize();
+      forearm.quaternion.multiply(rotation.setFromAxisAngle(localAxis, twist));
+    }
+  };
+}
+
 function phaseSample(cycle, phase) {
   const index = phase * (cycle.samples.length - 1);
   const start = Math.floor(index);
@@ -171,6 +247,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
     return {ankle, ball, sole, heel: new Vector3(), toe: new Vector3(), pad};
   });
   const rig = makeRig(mesh);
+  const coordinateArms = animated ? coordinateGaitArms(mesh) : null;
   const weight = [9, 66].includes(page)
     ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true) : null;
   const groundForces = weight ? feet.map(() => forceMarker(mesh, 'Reacción del suelo', 0x80d8c8, .17)) : [];
@@ -377,6 +454,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
       mixer.update(0);
     }
     if (!animated) return;
+    if (cycle || mode === 'trote') coordinateArms(mode);
     const soles = readFeet();
     const contacts = postural?.contacts ?? (mode === 'sentadilla' ? [true, true]
       : cycle ? contactsAt(cycle, phase) : soles.map(sole => sole.y < .027));

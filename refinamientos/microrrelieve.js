@@ -1,4 +1,4 @@
-import { BufferAttribute } from 'three';
+import { BufferAttribute, Vector3 } from 'three';
 
 const surfaceCode = /* glsl */ `
 varying vec3 vSurfacePoint;
@@ -34,7 +34,7 @@ vec3 surfaceRelief() {
   float grooves = sin(6.283185 * (p.x + .37 * p.z + .24 * coarse));
   grooves *= 1. - smoothstep(.17, .60, scale);
   float height = (.18 * coarse + .58 * fine + .24 * reliefFiber * grooves) * reliefFactors.x;
-  return vec3(height, coarse - .5, fine - .5);
+  return vec3(height, coarse - .5, fine - .5 + .17 * reliefFiber * grooves);
 }
 
 vec3 surfaceNormal(vec3 eye, vec3 n, float h) {
@@ -50,16 +50,29 @@ vec3 surfaceNormal(vec3 eye, vec3 n, float h) {
 }
 `;
 
-export function addSurfaceCoordinates(geometry) {
+export function addSurfaceCoordinates(geometry, along) {
   if (geometry.hasAttribute('surfacePoint')) return;
   const {position} = geometry.attributes;
-  geometry.setAttribute('surfacePoint', new BufferAttribute(position.array.slice(), 3));
+  const surface = position.array.slice();
+  if (along) {
+    const reference = Math.abs(along.x) < .85 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+    const across = reference.cross(along).normalize();
+    const depth = new Vector3().crossVectors(along, across);
+    const point = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i);
+      surface[3 * i] = point.dot(across);
+      surface[3 * i + 1] = point.dot(along);
+      surface[3 * i + 2] = point.dot(depth);
+    }
+  }
+  geometry.setAttribute('surfacePoint', new BufferAttribute(surface, 3));
 }
 
 // A stable rest-position attribute keeps the surface attached to animated tissue.
 export function addSurfaceRelief(material, {frequency, height, grain, roughness, fiber = 0}) {
   material.extensions = {...material.extensions, derivatives: true};
-  material.customProgramCacheKey = () => 'studio-surface-v1';
+  material.customProgramCacheKey = () => 'studio-surface-v2';
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, {
       reliefFrequency: {value: frequency},

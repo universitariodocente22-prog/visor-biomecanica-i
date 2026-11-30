@@ -46,11 +46,11 @@ export function lightModel(scene, renderer) {
   renderer.toneMappingExposure = .94;
   const studioSupported = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
   if (studioSupported) scene.environment = studioEnvironment();
-  scene.add(new HemisphereLight(0xfff4e8, 0x748697, studioSupported ? .30 : .49));
+  scene.add(new HemisphereLight(0xfff4e8, 0x748697, studioSupported ? .26 : .45));
   for (const [xyz, rgb, energy] of [
-    [[-2, 4, 5], 0xffefd9, .98],
-    [[3, 2, -4], 0xd9e8ff, .69],
-    [[4, 1, 3], 0xf4f8ff, .30],
+    [[-3, 4, 4], 0xfff3e7, 1.15],
+    [[3, 3, -4], 0xe0ebff, .72],
+    [[4, 2, 2], 0xf6f7ff, .37],
   ]) {
     const light = new DirectionalLight(rgb, energy);
     light.position.set(...xyz);
