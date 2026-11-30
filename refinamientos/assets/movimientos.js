@@ -24,9 +24,9 @@
   ];
   const byPage = {
     9: [walkingForces],
-    15: [['sagital','Plano sagital','La flexión se observa de perfil y ocurre alrededor de un eje mediolateral.','lateral'],
-      ['frontal','Plano frontal','La abducción aleja el miembro del plano medio.','frontal'],
-      ['transversal','Plano transversal','La rotación se observa alrededor de un eje longitudinal.','superior']],
+    15: [['sagital','Plano sagital','El eje mediolateral atraviesa de lado a lado y es perpendicular al plano sagital. Observa la flexión de hombro.','oblicua'],
+      ['frontal','Plano frontal','El eje anteroposterior atraviesa de delante hacia atrás y es perpendicular al plano frontal. Observa la abducción.','oblicua'],
+      ['transversal','Plano transversal','El eje longitudinal es vertical y perpendicular al plano transversal. Observa la rotación de tronco.','oblicua']],
     19: [
       ['hueso','Hueso','Identifica las piezas que sostienen el miembro inferior.','oblicua'],
       ['musculo','Músculo','Compara los grupos superficiales con las estructuras óseas.','oblicua'],

@@ -132,19 +132,41 @@ export async function loadAnatomy(spec) {
   model.add(mesh);
   if (spec.planes) {
     const planes = [
-      ['frontal', 'Plano frontal', 0xf1ae62, 0, 0, size.x * 1.12, size.y * 1.03],
-      ['sagital', 'Plano sagital', 0x6ca9f2, 0, Math.PI / 2, size.z * 1.9, size.y * 1.03],
-      ['transversal', 'Plano transversal', 0x66d5a7, Math.PI / 2, 0, size.x * 1.12, size.z * 1.9],
+      ['frontal', 'Plano frontal', 'Eje anteroposterior', 0xf1ae62, 0, 0, size.x * 1.12, size.y * 1.03, size.z * 2.1],
+      ['sagital', 'Plano sagital', 'Eje mediolateral', 0x6ca9f2, 0, Math.PI / 2, size.z * 1.9, size.y * 1.03, size.x * 1.7],
+      ['transversal', 'Plano transversal', 'Eje longitudinal', 0x66d5a7, Math.PI / 2, 0, size.x * 1.12, size.z * 1.9, size.y],
     ];
     const panels = new Map();
-    for (const [mode, label, color, rx, ry, w, h] of planes) {
+    for (const [mode, label, axisLabel, color, rx, ry, w, h, length] of planes) {
+      const panel = new THREE.Group();
+      panel.visible = mode === spec.motion?.[0].id;
       const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
         new THREE.MeshBasicMaterial({color, transparent: true, opacity: .18,
           depthWrite: false, side: THREE.DoubleSide}));
       plane.rotation.set(rx, ry, 0);
-      plane.userData.label = label;
-      panels.set(mode, plane);
-      model.add(plane);
+      plane.userData = {label, ownedGeometry: true, ownedMaterial: true};
+      panel.add(plane);
+
+      const axis = new THREE.Group();
+      axis.userData.label = axisLabel;
+      const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(plane.quaternion);
+      axis.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      const ink = new THREE.MeshBasicMaterial({color, toneMapped: false});
+      const radius = size.y * .004;
+      const headLength = size.y * .036;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 12), ink);
+      shaft.userData = {ownedGeometry: true, ownedMaterial: true};
+      axis.add(shaft);
+      for (const sign of [-1, 1]) {
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(radius * 2.7, headLength, 14), ink);
+        cap.position.y = sign * (length + headLength) / 2;
+        if (sign < 0) cap.rotation.x = Math.PI;
+        cap.userData.ownedGeometry = true;
+        axis.add(cap);
+      }
+      panel.add(axis);
+      model.add(panel);
+      panels.set(mode, panel);
     }
     const motion = model.userData.motion;
     if (motion) model.userData.motion = (mode, phase) => {
