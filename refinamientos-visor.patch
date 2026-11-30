@@ -68,7 +68,7 @@
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=valoracion-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=codo-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -80,12 +80,24 @@
        study.hidden = true;
        anatomy.hidden = false;
        views.hidden = false;
-@@ -299,7 +322,7 @@
+@@ -252,6 +275,9 @@
+   for (const button of views.querySelectorAll('button')) {
+     button.addEventListener('click', () => {
+-      if (camera.hidden) viewer?.view(button.dataset.view);
+-      else scanner?.setView(button.dataset.view);
++      const preferred = selected.anatomy?.motion?.find(item => item.id === motionMode.value)?.view;
++      const view = button.dataset.view === 'lateral' && preferred === 'lateral-derecha'
++        ? preferred : button.dataset.view;
++      if (camera.hidden) viewer?.view(view);
++      else scanner?.setView(view);
+     });
+   }
+@@ -299,7 +325,7 @@
      clearScan('Preparando el reconocimiento de ilustraciones…');
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=valoracion-1'),
++        import('./camara.js?v=codo-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

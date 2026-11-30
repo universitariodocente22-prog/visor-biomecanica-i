@@ -306,10 +306,36 @@ function bindInsertion(mesh, joint, weight) {
   });
 }
 
-function goniometer(root, center) {
+function shaftInclination(mesh, towardShoulder) {
+  const {position} = mesh.geometry.attributes;
+  const bounds = new T.Box3().setFromBufferAttribute(position);
+  const span = bounds.max.y - bounds.min.y;
+  const points = [new T.Vector3(), new T.Vector3()];
+  const counts = [0, 0];
+  const sample = new T.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    sample.fromBufferAttribute(position, i);
+    const fraction = (sample.y - bounds.min.y) / span;
+    const section = Math.abs(fraction - .25) < .07 ? 0
+      : Math.abs(fraction - .72) < .07 ? 1 : -1;
+    if (section === -1) continue;
+    points[section].add(sample);
+    counts[section]++;
+  }
+  if (counts.some(count => count === 0)) return towardShoulder ? 0 : Math.PI;
+  points.forEach((sum, section) => sum.divideScalar(counts[section]));
+  const direction = points[1].sub(points[0]).multiplyScalar(towardShoulder ? 1 : -1);
+  return Math.atan2(direction.z, direction.y);
+}
+
+function goniometer(root, center, humerus, radius) {
   const gauge = new T.Group();
-  gauge.userData.label = 'Goniómetro · Eje alineado con el codo';
-  gauge.position.copy(center).add(vec(-.049, 0, 0));
+  gauge.userData.label = 'Goniómetro · Eje lateral a la altura del codo';
+  gauge.position.copy(center);
+  // Keep the dial on the extension of the joint axis, outside the distal humerus.
+  gauge.position.x = sizeOf(humerus).min.x - .010;
+  const humeralAngle = shaftInclination(humerus, true);
+  const radialAngle = shaftInclination(radius, false);
   const metal = new T.MeshStandardMaterial({color: 0x8b9698, metalness: .65, roughness: .34});
   const graduated = new T.MeshStandardMaterial({color: 0x9ba8ab, opacity: .80, transparent: true,
     metalness: .18, roughness: .54, side: T.DoubleSide, depthWrite: false});
@@ -318,7 +344,10 @@ function goniometer(root, center) {
   const mobileMaterial = new T.MeshStandardMaterial({color: 0x76c1b9, metalness: .28, roughness: .32});
   const ring = new T.Mesh(new T.RingGeometry(.024, .055, 52, 1, -.10, Math.PI + .20), graduated);
   ring.rotation.set(0, Math.PI / 2, Math.PI / 2, 'XYZ');
-  gauge.add(ring);
+  const dial = new T.Group();
+  dial.rotation.x = radialAngle - Math.PI;
+  dial.add(ring);
+  gauge.add(dial);
   const marker = new T.Mesh(new T.CylinderGeometry(.007, .007, .008, 24), metal);
   marker.rotation.z = Math.PI / 2;
   gauge.add(marker);
@@ -327,7 +356,7 @@ function goniometer(root, center) {
     const scale = new T.Mesh(new T.BoxGeometry(.0011, i % 3 ? .004 : .009, .00135), ink);
     scale.rotation.x = angle;
     scale.position.set(-.0025, Math.cos(angle) * .050, Math.sin(angle) * .050);
-    gauge.add(scale);
+    dial.add(scale);
   }
   const ruler = (name, color, length) => {
     const arm = new T.Group();
@@ -338,11 +367,12 @@ function goniometer(root, center) {
     gauge.add(arm);
     return arm;
   };
-  ruler('Brazo fijo · Referencia humeral', fixedMaterial, .172);
-  const moving = ruler('Brazo móvil · Referencia del antebrazo', mobileMaterial, .175);
-  moving.rotation.x = Math.PI;
+  const fixed = ruler('Brazo fijo · Eje longitudinal del húmero', fixedMaterial, .172);
+  fixed.rotation.x = humeralAngle;
+  const moving = ruler('Brazo móvil · Eje longitudinal del radio', mobileMaterial, .175);
+  moving.rotation.x = radialAngle;
   root.add(gauge);
-  return radians => { moving.rotation.x = Math.PI - radians; };
+  return radians => { moving.rotation.x = radialAngle - radians; };
 }
 
 function elbow(root, meshes, page) {
@@ -351,6 +381,7 @@ function elbow(root, meshes, page) {
   const ulna = meshes.find(o => o.userData.label.startsWith('Ulna'));
   const biceps = meshes.find(o => o.userData.label.startsWith('Bíceps'));
   const center = pivotOf(humerus, 'bottom', .04).lerp(pivotOf(ulna, 'top', .065), .55);
+  const gauge = [33, 38].includes(page) ? goniometer(root, center, humerus, radius) : null;
   const forearm = hinge(root, center, meshes.filter(o => o === radius || o === ulna || /^(Carpo|Metacarpo|Falanges|Flexores|Extensor de los dedos|Músculos intrínsecos)/.test(o.userData.label)));
   const muscles = meshes.filter(o => o === biceps || /^(Braquial|Braquiorradial|Tríceps)/.test(o.userData.label));
   const insertions = muscles.map(mesh => {
@@ -373,7 +404,6 @@ function elbow(root, meshes, page) {
       perpendicular(start, start.clone().add(transverse));
     };
   }
-  const gauge = [33, 38].includes(page) ? goniometer(root, center) : null;
   return (mode, phase) => {
     const amount = rise(phase);
     const flexion = 1.46 * amount;
