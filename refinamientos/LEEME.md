@@ -72,3 +72,7 @@ El catálogo activa una demostración en cada una de sus 27 ilustraciones. El mi
 ## Dirección de fuerzas durante la marcha
 
 Las ilustraciones de apertura de las páginas 9 y 66 muestran el peso, el apoyo y la dirección de avance. En el visor, la flecha verde de cada pie nace en el marcador de apoyo y señala la componente vertical de la reacción del suelo mientras dura el contacto. En doble apoyo aparecen dos flechas. La flecha azul señala hacia delante mientras el modelo reproduce la marcha en el sitio. Se usa la pelvis como referencia visual aproximada para colocar el indicador del peso. Las flechas son cualitativas y tienen longitud fija. El marcador plantar representa una referencia del apoyo, diferenciada del centro de presión medido en una plataforma. Para la distinción entre componentes de la reacción del suelo, véase [Muscle forces and the demands of turning while walking](https://pmc.ncbi.nlm.nih.gov/articles/PMC12182865/).
+
+## Variables espaciales de la marcha
+
+La página 108 compara tres huellas esquemáticas con la marcha animada. Las longitudes de paso y zancada se miden en la dirección de avance. El ancho de paso se mide perpendicular a esa dirección. Toca las líneas para identificar cada distancia. Las huellas son un ejemplo independiente del ciclo y se presentan sin escala. Los puntos claros representan referencias de talón. [Definiciones operativas de las variables espaciales](https://pmc.ncbi.nlm.nih.gov/articles/PMC5540886/).

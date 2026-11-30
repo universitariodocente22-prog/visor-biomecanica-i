@@ -37,6 +37,57 @@ function dot(host, color, label, radius = .012) {
   return object;
 }
 
+export function footprintGuide(root) {
+  const host = new T.Group();
+  host.name = 'Variables espaciales de la marcha';
+  root.add(host);
+  const floor = .012;
+  const heels = [v(.47, floor, -.63), v(.68, floor, -.10), v(.47, floor, .48)];
+  const sides = ['Derecho', 'Izquierdo', 'Derecho'];
+  for (const [i, heel] of heels.entries()) {
+    const name = 'Huella ' + (i + 1) + ' · Pie ' + sides[i].toLowerCase();
+    const footprint = new T.Mesh(new T.CircleGeometry(1, 32), new T.MeshBasicMaterial({
+      color: i === 1 ? 0x83abe3 : 0x3cb9ab, side: T.DoubleSide,
+    }));
+    footprint.userData = {label: name, ownedGeometry: true, ownedMaterial: true};
+    footprint.rotation.x = -Math.PI / 2;
+    footprint.scale.set(.054, .125, 1);
+    footprint.position.copy(heel).add(v(0, 0, .075));
+    host.add(footprint);
+    dot(host, 0xf3f6f6, 'Referencia de talón · ' + name, .017).position.copy(heel);
+  }
+
+  function measure(label, color, a, b) {
+    const arrow = new T.Group();
+    arrow.userData.label = label;
+    host.add(arrow);
+    const direction = b.clone().sub(a).normalize();
+    const tick = v(-direction.z, 0, direction.x).multiplyScalar(.036);
+    line(arrow, color, label, .008)(a, b);
+    for (const end of [a, b]) {
+      line(arrow, color, label, .007)(end.clone().sub(tick), end.clone().add(tick));
+    }
+  }
+
+  const [first, next, repeat] = heels;
+  const outside = .97;
+  const inside = .25;
+  const widthAt = .72;
+  const y = floor + .01;
+  const guide = 'Proyección del talón';
+  const guideColor = 0x8d9fa7;
+  const witness = (heel, target) => line(host, guideColor, guide, .002)(heel, target);
+  for (const heel of [first, next]) witness(heel, v(outside, y, heel.z));
+  for (const heel of [first, repeat]) witness(heel, v(inside, y, heel.z));
+  for (const heel of [next, repeat]) witness(heel, v(heel.x, y, widthAt));
+  measure('Longitud de paso · talones consecutivos de pies opuestos', gold,
+    v(outside, y, first.z), v(outside, y, next.z));
+  measure('Longitud de zancada · talones consecutivos del mismo pie', 0xb5a4ed,
+    v(inside, y, first.z), v(inside, y, repeat.z));
+  measure('Ancho de paso · separación mediolateral de talones', cyan,
+    v(first.x, y, widthAt), v(next.x, y, widthAt));
+}
+
 export function spinalGuide(root, page) {
   const parts = root.children;
   const items = regions.map(([id, regex, color, name]) => {
