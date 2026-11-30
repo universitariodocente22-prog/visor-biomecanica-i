@@ -70,8 +70,9 @@ function analogGauge(g) {
   box(pointer,.018,.25,.011,aqua,0,-.24,.122,'Referencia móvil');
   disk(g,.053,.050,polymer,0,0,.142,'Eje del goniómetro');
   return t => {
-    pointer.rotation.z = .13 + t * 1.57;
-    return 'Lectura de ejemplo · ' + Math.round(t * 90) + '°';
+    const flexion = t * Math.PI / 2;
+    pointer.rotation.z = flexion;
+    return 'Lectura de ejemplo · ' + Math.round(T.MathUtils.radToDeg(flexion)) + '°';
   };
 }
 
