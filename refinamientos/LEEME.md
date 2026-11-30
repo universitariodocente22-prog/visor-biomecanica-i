@@ -80,3 +80,7 @@ La página 108 compara tres huellas esquemáticas con la marcha animada. Las lon
 ## Planos y ejes anatómicos
 
 La página 15 muestra cada plano junto con el eje de referencia perpendicular. Se puede identificar el eje al tocarlo. Los ejes están dibujados en el centro del esquema corporal, como en la figura 3 del texto guía. Para localizar el eje de una articulación concreta, toma como referencia sus superficies articulares y el movimiento representado. [Referencia visual de planos y ejes](https://www.govinfo.gov/content/pkg/GOVPUB-D101-PURL-LPS122841/pdf/GOVPUB-D101-PURL-LPS122841.pdf#page=31).
+
+## Flexión y torsión del fémur
+
+La página 22 representa la flexión mediante una carga central y dos apoyos, y la torsión mediante un momento aplicado y un extremo distal fijo. Se conserva la geometría de reposo del fémur. En ambos esquemas la deformación se amplifica para observarla. Las flechas representan direcciones y las deformaciones carecen de escala clínica. [Tipos de carga mecánica en el tejido óseo](https://trepo.tuni.fi/bitstream/10024/152784/2/978-952-03-3166-5.pdf#page=37).
