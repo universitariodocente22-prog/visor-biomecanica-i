@@ -10,7 +10,7 @@ import { posturalGuide, spinalGuide } from './guias-anatomicas.js?v=guia-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=guia-1';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=arco-1';
+import { createMotion, createPlayback } from './movimiento.js?v=codo-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
