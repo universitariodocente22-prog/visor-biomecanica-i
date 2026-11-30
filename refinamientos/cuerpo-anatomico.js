@@ -59,6 +59,11 @@ function influencedBy(label, main, y, side) {
   if (/^(Bíceps femoral|Semitendinoso|Semimembranoso)/.test(label)) {
     return [main, 'pierna' + side, 1 - MathUtils.smoothstep(y, .330, .480)];
   }
+  if (/^Músculos plantares/.test(label)) {
+    // The labeled atlas mesh includes extrinsic tendons running from the leg
+    // into the sole. The intrinsic plantar vertices stay bound to the foot.
+    return ['pierna' + side, 'pie' + side, 1 - MathUtils.smoothstep(y, .016, .125)];
+  }
   if (/^(Gastrocnemio|Sóleo|Tibial anterior|Fibular largo)/.test(label)) {
     return [main, 'pie' + side, 1 - MathUtils.smoothstep(y, .016, .125)];
   }

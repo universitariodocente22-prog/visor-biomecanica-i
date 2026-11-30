@@ -4,7 +4,7 @@ import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { createHumanMotion } from './locomocion.js?v=movimiento-2';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
-import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=estudio-1';
+import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=movimiento-3';
 import { makeInstruments } from './instrumentos.js?v=guia-1';
 import { posturalGuide, spinalGuide } from './guias-anatomicas.js?v=guia-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=guia-1';
