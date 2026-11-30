@@ -84,3 +84,7 @@ La página 15 muestra cada plano junto con el eje de referencia perpendicular. S
 ## Flexión y torsión del fémur
 
 La página 22 representa la flexión mediante una carga central y dos apoyos, y la torsión mediante un momento aplicado y un extremo distal fijo. Se conserva la geometría de reposo del fémur. En ambos esquemas la deformación se amplifica para observarla. Las flechas representan direcciones y las deformaciones carecen de escala clínica. [Tipos de carga mecánica en el tejido óseo](https://trepo.tuni.fi/bitstream/10024/152784/2/978-952-03-3166-5.pdf#page=37).
+
+## Centro de masa y base de sustentación
+
+Las páginas 43 y 50 trazan la envolvente de dos huellas aproximadas ligadas a los pies del modelo. El punto dorado sigue la pelvis con un desplazamiento fijo como referencia visual del centro de masa. La línea vertical permite comparar su altura y su proyección con la base de apoyo. La aproximación corresponde a la postura ilustrada y carece de mediciones de presión y masa por segmentos. [Proyección del centro de masa y estabilidad estática](https://pubmed.ncbi.nlm.nih.gov/15519333/) · [Envolvente de los contactos plantares](https://pmc.ncbi.nlm.nih.gov/articles/PMC7739623/).

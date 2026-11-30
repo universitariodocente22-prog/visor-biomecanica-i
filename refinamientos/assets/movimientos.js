@@ -62,8 +62,8 @@
     ],
     83: spinalRegions,
     85: spinalRegions,
-    50: [['base','Cambiar la base de sustentación','Se compara la separación de los apoyos.','frontal'],
-      ['altura','Cambiar la altura del centro de masa','La flexión de cadera y rodillas reduce la altura del cuerpo.','lateral']],
+    50: [['base','Cambiar la base de sustentación','Observa cómo cambia el contorno de la base al separar los pies.','oblicua'],
+      ['altura','Cambiar la altura del centro de masa','Compara la altura del punto dorado, que aproxima el centro de masa, mientras se flexionan cadera y rodillas.','lateral-oblicua']],
     51: [['tobillo','Estrategia de tobillo','El cuerpo se inclina como un bloque alrededor de los tobillos ante una perturbación pequeña.','lateral'],
       ['cadera','Estrategia de cadera','El tronco y las piernas se mueven en sentidos opuestos alrededor de la cadera.','lateral'],
       ['paso','Estrategia de paso','Un pie avanza para ampliar la base de apoyo en la dirección de la perturbación.','lateral']],
@@ -91,7 +91,7 @@
     if (!byPage[figure.page]) continue;
     figure.anatomy.motion = byPage[figure.page].map(([id,label,guide,view]) => ({id,label,guide,view}));
     figure.anatomy.page = figure.page;
-    if ([9, 15, 50, 51, 66, 72, 88, 104, 108, 116].includes(figure.page)) {
+    if ([9, 15, 43, 50, 51, 66, 72, 88, 104, 108, 116].includes(figure.page)) {
       figure.anatomy.fullBody = true;
       figure.anatomy.file = 'persona';
       figure.anatomy.title = figure.page === 116 ? 'Sentadilla con carga externa'
