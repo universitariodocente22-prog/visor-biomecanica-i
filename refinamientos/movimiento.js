@@ -157,7 +157,7 @@ function respiration(root, meshes, spec) {
     return hinge(root, apex, lobes);
   }).filter(Boolean);
   const diaphragm = meshes.find(o => o.userData.role === 'diaphragm');
-  const diaphragmGuide = diaphragm && spec.page !== 99 ? new T.Group() : null;
+  const diaphragmGuide = diaphragm ? new T.Group() : null;
   if (diaphragmGuide) {
     diaphragmGuide.userData.tissue = 'soft';
     diaphragmGuide.userData.role = 'diaphragm-guide';
@@ -242,11 +242,17 @@ function respiration(root, meshes, spec) {
       width[i](base, base.clone().add(vec(side * .048 * lateral, .015 * lateral, 0)));
     }
     if (air) {
-      const airflow = breathingCurve(mode, Math.min(1, phase + .004))[0] -
-        breathingCurve(mode, Math.max(0, phase - .004))[0];
-      const tip = airway.clone().add(vec(0, .080 * Math.min(1, Math.abs(airflow) * 55), 0));
-      if (airflow > 0) air(tip, airway);
+      const distance = .080 * Math.min(1, Math.abs(speed) / 4);
+      const tip = airway.clone().add(vec(0, distance, 0));
+      if (speed > 0) air(tip, airway);
       else air(airway, tip);
+      if (Math.abs(speed) < 1e-8) {
+        return (volume > .5 ? 'Fin de inspiración' : 'Reposo al final de la espiración')
+          + ' · Presión alveolar igual a la atmosférica';
+      }
+      return speed > 0
+        ? 'Inspiración · Aumenta el volumen · Presión alveolar menor que la atmosférica'
+        : 'Espiración pasiva · Disminuye el volumen · Presión alveolar mayor que la atmosférica';
     }
     return stage;
   };

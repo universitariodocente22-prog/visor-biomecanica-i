@@ -10,7 +10,7 @@ import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.j
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-2';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=lumbar-1';
+import { createMotion, createPlayback } from './movimiento.js?v=flujo-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -93,6 +93,7 @@ export async function loadAnatomy(spec) {
   if (movement) movement(spec.motion?.[0].id ?? 'reposo', 0);
   if (spec.page === 108) footprintGuide(mesh);
   const box = new THREE.Box3().setFromObject(mesh);
+  if (spec.page === 99) box.max.y += .080; // Space for the airflow arrow above the trachea.
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   if (box.isEmpty() || !Number.isFinite(size.length())) throw new Error('El modelo no contiene geometría');
