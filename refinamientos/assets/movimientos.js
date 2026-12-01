@@ -5,10 +5,10 @@
   const flexion = ['flexion-codo', 'Flexión y extensión', 'Compara el brazo fijo alineado con el húmero y el brazo móvil que acompaña el antebrazo.', 'lateral-derecha'];
   const squat = ['sentadilla', 'Descenso y ascenso', 'Observa la flexión de cadera, rodilla y tobillo y la dirección de la carga sobre la barra. El apoyo se mantiene durante todo el ciclo.', 'lateral-oblicua'];
   const curve = [
-    ['flexion', 'Flexión', 'La columna se inclina hacia delante en el plano sagital.', 'lateral'],
-    ['extension', 'Extensión', 'La columna se inclina hacia atrás en el plano sagital.', 'lateral'],
-    ['lateral', 'Inclinación lateral', 'La columna se inclina hacia un lado en el plano frontal.', 'frontal'],
-    ['rotacion', 'Rotación axial', 'Los segmentos superiores rotan alrededor del eje longitudinal.', 'superior'],
+    ['flexion', 'Flexión', 'La línea dorada muestra la inclinación actual y la azul grisácea indica el reposo. Observa la flexión de perfil.', 'lateral'],
+    ['extension', 'Extensión', 'Compara con la línea de reposo cómo se inclina el tronco hacia atrás en el plano sagital.', 'lateral'],
+    ['lateral', 'Inclinación lateral', 'Compara la posición del tronco con el reposo desde el frente.', 'frontal'],
+    ['rotacion', 'Rotación axial', 'Desde arriba, compara la orientación de los hombros con su posición en reposo.', 'superior'],
   ];
   const spinalRegions = [
     ['cervical','Cervical','Recorre las siete vértebras cervicales.','lateral'],

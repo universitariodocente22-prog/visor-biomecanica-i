@@ -271,9 +271,55 @@ function balanceStrategy(root) {
   };
 }
 
+function spinalMotion(root) {
+  const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
+  const shoulders = () => [point('upperarm_r'), point('upperarm_l')];
+  const torsoCenter = () => {
+    const [right, left] = shoulders();
+    return right.lerp(left, .5);
+  };
+  const shoulderAxis = () => {
+    const [right, left] = shoulders();
+    return left.sub(right);
+  };
+  const pelvis = () => point('pelvis');
+  const restingTorso = torsoCenter().sub(pelvis());
+  const restingShoulders = shoulderAxis();
+  const neutral = line(root, 0x82a5b6, 'Orientación en reposo', .004, true);
+  const active = line(root, gold, 'Orientación actual del tronco', .005, true);
+  const pivot = dot(root, cyan, 'Referencia de comparación', .015);
+  pivot.material.depthTest = false;
+  pivot.material.depthWrite = false;
+  pivot.material.transparent = true;
+  pivot.renderOrder = 6;
+
+  return mode => {
+    const rotation = mode === 'rotacion';
+    const frontal = mode === 'lateral';
+    const from = rotation ? torsoCenter() : pelvis();
+    const reference = (rotation ? restingShoulders : restingTorso).clone();
+    const moving = rotation ? shoulderAxis() : torsoCenter().sub(from);
+    const normal = rotation ? 'y' : frontal ? 'z' : 'x';
+    reference[normal] = moving[normal] = 0;
+    if (rotation) {
+      from.y += .055;
+      neutral(from.clone().addScaledVector(reference, -.58), from.clone().addScaledVector(reference, .58));
+      active(from.clone().addScaledVector(moving, -.58), from.clone().addScaledVector(moving, .58));
+    } else {
+      neutral(from, from.clone().add(reference));
+      active(from, from.clone().add(moving));
+    }
+    pivot.position.copy(from);
+    const plane = rotation ? 'Transversal' : frontal ? 'Frontal' : 'Sagital';
+    const angle = Math.round(T.MathUtils.radToDeg(reference.angleTo(moving)));
+    return plane + ' · Cambio de orientación del modelo: ' + angle + '°';
+  };
+}
+
 export function posturalGuide(root, page) {
   if (page === 43 || page === 50) return supportBase(root, page);
   if (page === 51) return balanceStrategy(root);
+  if (page === 88) return spinalMotion(root);
   const host = new T.Group();
   root.add(host);
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
