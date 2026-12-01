@@ -6,11 +6,11 @@ import { createHumanMotion, groundLevel } from './locomocion.js?v=contraste-1';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=trote-1';
 import { makeInstruments } from './instrumentos.js?v=referencias-gonio-1';
-import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=contraste-1';
+import { footprintGuide, gaitGirdles, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=cinturas-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=flexion-1';
+import { createMotion, createPlayback } from './movimiento.js?v=cinturas-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -34,6 +34,7 @@ const views = {
   'palanca-codo': [-Math.PI / 2, .06],
   posterior: [Math.PI, .06],
   superior: [0, Math.PI * .45],
+  'cinturas': [.25, .97],
   oblicua: [Math.PI / 5, .24],
 };
 
@@ -129,12 +130,14 @@ export async function loadAnatomy(spec) {
     };
   }
   const posture = [43,47,50,51,54,62,72,88].includes(spec.page) ? posturalGuide(mesh, spec.page) : null;
+  const girdles = spec.page === 104 ? gaitGirdles(mesh) : null;
   if (spec.motion) model.userData.motion = movement ? (mode, phase) => {
     lastMode = mode;
     lastPhase = phase;
-    const stage = movement(mode, phase);
+    const compareGirdles = Boolean(girdles && mode?.endsWith('-cinturas'));
+    const stage = movement(compareGirdles ? mode.replace(/-cinturas$/, '') : mode, phase);
     atlas?.update(movement.supportWeights(), movement.load(), movement.setSupports, movement.floorClearance());
-    return posture?.(mode, phase) ?? stage;
+    return girdles?.(compareGirdles) ?? posture?.(mode, phase) ?? stage;
   } : staticGuide();
   function staticGuide() {
     if (instruments) return instruments.motion;
