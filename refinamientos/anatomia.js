@@ -7,7 +7,7 @@ import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2'
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=trote-1';
 import { makeInstruments } from './instrumentos.js?v=referencias-gonio-1';
 import { footprintGuide, gaitGirdles, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=cinturas-2';
-import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
+import { tissueDemo } from './tejidos-rodilla.js?v=meniscos-1';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
 import { createMotion, createPlayback } from './movimiento.js?v=cinturas-1';
@@ -26,6 +26,7 @@ const views = {
   'lateral-oblicua': [1.04, .12],
   'lateral-derecha': [-Math.PI / 2, .06],
   rodilla: [1.17, .11],
+  meniscos: [-.22, 1.26],
   femoropatelar: [.65, .06],
   tobillo: [Math.PI, .08],
   torsion: [.55, .54],
@@ -304,11 +305,13 @@ export function createAnatomyViewer(host, showStructure) {
   function view(name) {
     requestedView = name;
     const [yaw, pitch] = angleForView(name);
-    const height = {rodilla: -.055, femoropatelar: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
+    const height = {rodilla: -.055, meniscos: -.056, femoropatelar: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
     const detail = height !== undefined;
     const leverView = name.startsWith('palanca-');
     const radius = leverView ? Math.max(.86, .71 / camera.aspect)
       : Math.max(detail ? .72 : 1.68, (detail ? .61 : 1.58) / camera.aspect);
+    camera.zoom = name === 'meniscos' ? 1.8 : 1;
+    camera.updateProjectionMatrix();
     controls.target.set(0, height ?? 0, 0);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
       Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius).add(controls.target);

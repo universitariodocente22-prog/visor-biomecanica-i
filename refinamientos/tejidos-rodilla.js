@@ -72,6 +72,56 @@ function medialLigament(femur, tibia, tibialTop) {
   return band;
 }
 
+function meniscus(tibia, side, midline, plateauHeight) {
+  // Use the superior atlas surface for the bed of the wedge. The footprint
+  // is a teaching reconstruction, with both horns facing the intercondylar area.
+  const medial = side > 0;
+  const centerX = midline + side * .017;
+  const centerZ = medial ? .083 : .082;
+  const gap = medial ? .86 : .50;
+  const ray = new T.Raycaster(v(), v(0, -1, 0));
+  const vertices = [];
+  const indices = [];
+  const divisions = 40;
+  const floor = (x, z) => {
+    ray.ray.origin.set(x, plateauHeight + .020, z);
+    return ray.intersectObject(tibia, false)[0]?.point.y ?? plateauHeight - .012;
+  };
+  tibia.updateWorldMatrix(true, false);
+  for (let i = 0; i <= divisions; i++) {
+    const t = i / divisions;
+    const angle = gap + t * (2 * Math.PI - 2 * gap);
+    const outward = -side * Math.cos(angle);
+    const sagittal = Math.sin(angle);
+    const width = .004 + (.004 + (sagittal < 0 && medial ? .003 : 0)) * Math.sin(Math.PI * t);
+    const outerX = centerX + outward * (medial ? .012 : .011);
+    const outerZ = centerZ + sagittal * (medial ? .020 : .018);
+    const innerX = outerX - width * outward;
+    const innerZ = outerZ - width * sagittal;
+    const base = floor(outerX, outerZ) + .001;
+    const height = .0015 + .0045 * Math.sin(Math.PI * t);
+    vertices.push(outerX, base, outerZ, outerX, base + height, outerZ,
+      innerX, floor(innerX, innerZ) + .0014, innerZ);
+    if (i === 0) continue;
+    for (let edge = 0; edge < 3; edge++) {
+      const a = 3 * (i - 1) + edge;
+      const b = 3 * (i - 1) + (edge + 1) % 3;
+      indices.push(a, b, a + 3, b, b + 3, a + 3);
+    }
+  }
+  indices.push(0, 2, 1, divisions * 3, divisions * 3 + 1, divisions * 3 + 2);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial({
+    color: medial ? 0x39988d : 0x7870b7, roughness: .68, side: T.DoubleSide,
+  }));
+  mesh.userData = {label: 'Menisco ' + (medial ? 'medial' : 'lateral') + ' · Reconstrucción didáctica',
+    ownedGeometry: true, ownedMaterial: true};
+  return mesh;
+}
+
 export function tissueDemo(root) {
   const bones = root.children.filter(n => n.isMesh && n.userData.tissue === 'support');
   const muscles = root.children.filter(n => n.isMesh && n.userData.tissue === 'soft' && n.userData.role !== 'tendon');
@@ -113,7 +163,8 @@ export function tissueDemo(root) {
   const separated = restingPosition.clone().add(v(0, .052, .095))
     .add(center.clone().applyQuaternion(restingRotation)).sub(center.clone().applyQuaternion(turned));
   const ligament = medialLigament(femur, tibia, high);
-  root.add(...cartilage, trochlea, ligament);
+  const menisci = [meniscus(tibia, 1, midline, high), meniscus(tibia, -1, midline, high)];
+  root.add(...cartilage, trochlea, ligament, ...menisci);
   let activeMode;
   for (const part of [...bones,...muscles,tendon].filter(Boolean)) {
     const source=part.material;
@@ -127,6 +178,7 @@ export function tissueDemo(root) {
     if (mode !== activeMode) {
       activeMode = mode;
       cartilage.forEach(p => {p.visible=mode==='cartilago';});
+      for (const part of menisci) part.visible = mode === 'meniscos';
       const patellofemoral = mode === 'femoropatelar';
       trochlea.visible = facet.visible = patellofemoral;
       patella.position.copy(patellofemoral ? separated : restingPosition);
@@ -136,7 +188,7 @@ export function tissueDemo(root) {
     }
     const pulse=.5-.5*Math.cos(phase*Math.PI*2);
     for(const bone of bones){
-      bone.visible = true;
+      bone.visible = mode !== 'meniscos' || bone === tibia;
       bone.material.emissive.setHex(mode==='hueso'?0x936b38:0x000000);
       bone.material.emissiveIntensity = .17*pulse;
       const shade = mode==='musculo' ? .74 : 1;
@@ -160,6 +212,7 @@ export function tissueDemo(root) {
       hueso:'Fémur, tibia, fíbula y patela',
       musculo:'Músculos de cadera, muslo, pierna y pie',
       cartilago:'Cartílago tibiofemoral · Compartimentos medial y lateral',
+      meniscos: 'Vista de la meseta tibial · Medial en C · Lateral más circular',
       femoropatelar: 'Vista separada · Tróclea femoral y cara posterior de la patela',
       ligamento:'Ligamento · Unión entre huesos',
       tendon:'Tendón calcáneo · Inserción en el calcáneo',
