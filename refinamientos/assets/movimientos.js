@@ -56,9 +56,9 @@
     54: [['silueta','Lectura de la silueta','Sigue las referencias superficiales y su distancia anteroposterior a la vertical dorada.','lateral']],
     60: curves,
     62: [
-      ['plomada','Plomada','Sigue la referencia vertical para observar la postura de perfil.','lateral'],
-      ['cuadricula','Cuadrícula postural','Compara alturas y alineaciones con una cuadrícula de fondo.','frontal'],
-      ['foto','Fotogrametría','Observa la línea de visión y la posición relativa de las referencias laterales.','lateral-oblicua'],
+      ['plomada','Plomada','El peso tensa el hilo y da una referencia vertical para observar el perfil.','lateral'],
+      ['cuadricula','Cuadrícula postural','Las líneas ocres proyectan las alturas de cabeza, hombro, pelvis, rodilla y tobillo sobre la cuadrícula de fondo.','frontal'],
+      ['foto','Fotogrametría','Observa el eje horizontal de la cámara y cómo su encuadre abarca los puntos de referencia de perfil.','lateral-oblicua'],
     ],
     83: spinalRegions,
     85: spinalRegions,

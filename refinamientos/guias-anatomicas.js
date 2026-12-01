@@ -379,24 +379,46 @@ export function posturalGuide(root, page) {
   for (let i = 0; i <= 16; i++) {
     line(backboard, 0x6c9ca9, 'Cuadrícula · Referencia visual', .0014)(v(-.525, .02+i*.108, -.22), v(.525, .02+i*.108, -.22));
   }
+  const station = new T.Group();
   const camera = new T.Group();
-  host.add(camera);
-  const shell = new T.MeshStandardMaterial({color: 0x222d38, metalness: .20, roughness: .41});
-  const camPart = (shape, position, material = shell) => {
-    const mesh = new T.Mesh(shape, material);
-    mesh.userData = {label: 'Cámara de fotogrametría · Esquema', ownedGeometry: true, ownedMaterial: true};
+  host.add(station, camera);
+  const shell = new T.MeshStandardMaterial({color: 0x526577, metalness: .20, roughness: .41});
+  const camPart = (shape, position) => {
+    const mesh = new T.Mesh(shape, shell);
+    mesh.userData = {label: 'Cámara de fotogrametría · Esquema', ownedGeometry: true};
     mesh.position.copy(position);
     camera.add(mesh);
     return mesh;
   };
-  camPart(new T.BoxGeometry(.14, .09, .10), v(.50, 1.10, .09));
-  camPart(new T.CylinderGeometry(.035, .043, .065, 24), v(.41, 1.10, .09)).rotation.z = Math.PI / 2;
-  for (const x of [.37, .59]) line(camera, 0x788895, 'Trípode', .007)(v(.50, 1.09, .09), v(x, .01, .14));
-  const axis = line(camera, cyan, 'Eje óptico · Representación', .003);
+  const lens = v(.69, .94, .04);
+  const target = v(.24, lens.y, lens.z);
+  camPart(new T.BoxGeometry(.14, .095, .12), v(.79, lens.y, lens.z)).userData.ownedMaterial = true;
+  camPart(new T.CylinderGeometry(.039, .048, .075, 24), v(.725, lens.y, lens.z)).rotation.z = Math.PI / 2;
+  for (const [x, z] of [[.63, -.16], [.63, .24], [.99, .04]]) {
+    line(camera, 0x8399aa, 'Trípode', .008)(v(.79, .90, .04), v(x, .01, z));
+  }
+  const optical = line(camera, cyan, 'Eje óptico horizontal', .003);
+  const frameCorners = [[-.32, .08], [.40, .08], [.40, 1.80], [-.32, 1.80]]
+    .map(([z, y]) => v(target.x, y, z));
+  const rays = frameCorners.map(() => line(camera, 0x5d8e9c, 'Campo de visión · Esquema', .0018));
+  const edges = frameCorners.map(() => line(camera, cyan, 'Plano de encuadre · Vista lateral', .0025));
+
+  const topPoint = v(.24, 1.76, -.11);
+  const bottomPoint = v(topPoint.x, .12, topPoint.z);
+  const pole = v(.24, 1.76, -.36);
+  line(station, 0x8399aa, 'Soporte de la plomada', .008)(v(pole.x, .02, pole.z), pole);
+  line(station, 0x8399aa, 'Travesaño de la plomada', .008)(pole, topPoint);
+  const bob = new T.Mesh(new T.ConeGeometry(.024, .072, 20),
+    new T.MeshStandardMaterial({color: 0xefbf64, metalness: .18, roughness: .46}));
+  bob.rotation.z = Math.PI;
+  bob.userData = {label: 'Peso de la plomada', ownedGeometry: true, ownedMaterial: true};
+  station.add(bob);
+  const heights = dots.map(marker => line(backboard, gold, 'Altura de referencia · ' + marker.userData.label, .0025));
+
   const names = ['Oreja', 'Hombro', 'Trocánter mayor', 'Rodilla', 'Maléolo lateral'];
   return (mode, phase) => {
     const reference = [
-      point('head').add(v(.097, full ? -.075 : .043, -.022)), point('upperarm_l').add(v(.037, .025, .012)),
+      point('head').add(v(.097, -.075, -.022)), point('upperarm_l').add(v(.037, .025, .012)),
       point('thigh_l').add(v(.092, -.020, .014)), point('calf_l').add(v(.062, .001, .02)),
       point('foot_l').add(v(.049, -.011, .012)),
     ];
@@ -416,13 +438,22 @@ export function posturalGuide(root, page) {
     }
     backboard.visible = mode === 'cuadricula';
     camera.visible = mode === 'foto';
-    const plumb = mode === 'plomada';
-    const top = full ? v(x, reference[0].y + .13, plumbZ) : v(.35, 1.73, .04);
-    const bottom = full ? v(x, .01, plumbZ) : v(.35, .028, .04);
-    const progress = full ? 1 : plumb ? smooth(phase) * .92 + .08 : 0;
-    projection(top, top.clone().lerp(bottom, progress));
-    const lens = v(.375, 1.10, .09);
-    axis(lens, lens.clone().lerp(v(.01, 1.10, .09), smooth(phase)));
+    station.visible = mode === 'plomada';
+    const top = full ? v(x, reference[0].y + .13, plumbZ) : topPoint;
+    const bottom = full ? v(x, .01, plumbZ) : bottomPoint;
+    const progress = full ? 1 : station.visible ? smooth(phase) * .92 + .08 : 0;
+    const threadEnd = top.clone().lerp(bottom, progress);
+    projection(top, threadEnd);
+    bob.position.copy(threadEnd).add(v(0, -.036, 0));
+    optical(lens, lens.clone().lerp(target, smooth(phase)));
+    for (const [i, corner] of frameCorners.entries()) {
+      rays[i](lens, lens.clone().lerp(corner, smooth(phase)));
+      edges[i](corner, phase > .78 ? frameCorners[(i + 1) % frameCorners.length] : corner);
+    }
+    for (const [i, marker] of heights.entries()) {
+      const start = v(.24, reference[i].y, -.214);
+      marker(start, i <= index ? v(.51, reference[i].y, -.214) : start);
+    }
     if (full) return names[index] + ' · Referencia superficial aproximada';
     return {plomada:'Proyección de la vertical', cuadricula:'Cuadrícula para comparar alturas', foto:'Encuadre y eje óptico'}[mode];
   };
