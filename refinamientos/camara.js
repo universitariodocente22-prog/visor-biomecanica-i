@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MindARThree } from './vendor/mindar-image-three.prod.js';
-import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=encuadre-1';
+import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=contraste-1';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createPlayback } from './movimiento.js?v=referencias-gonio-1';
 
