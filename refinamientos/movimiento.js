@@ -29,14 +29,16 @@ function hinge(parent, pivot, children) {
   return group;
 }
 
-function arrow(parent, color, label) {
+function arrow(parent, color, label, overlay = false) {
   const marker = new T.Group();
   marker.userData.label = label;
-  const material = new T.MeshBasicMaterial({color});
+  const material = new T.MeshBasicMaterial({color, depthTest: !overlay, depthWrite: !overlay,
+    transparent: overlay, toneMapped: !overlay});
   const shaft = new T.Mesh(new T.CylinderGeometry(.028, .028, .76, 9), material);
   shaft.position.y = .38;
   const head = new T.Mesh(new T.ConeGeometry(.085, .24, 10), material);
   head.position.y = .88;
+  if (overlay) shaft.renderOrder = head.renderOrder = 6;
   marker.add(shaft, head);
   parent.add(marker);
   const delta = new T.Vector3();
@@ -611,6 +613,24 @@ function loadBone(root, meshes) {
   };
 }
 
+function leverArm(root, color, label) {
+  const line = new T.Mesh(new T.CylinderGeometry(.004, .004, 1, 12),
+    new T.MeshBasicMaterial({color, toneMapped: false, depthTest: false, depthWrite: false, transparent: true}));
+  line.userData = {label, ownedGeometry: true, ownedMaterial: true};
+  line.renderOrder = 6;
+  root.add(line);
+  return (pivot, application, direction) => {
+    const nearest = application.clone().addScaledVector(direction, pivot.clone().sub(application).dot(direction));
+    const delta = nearest.clone().sub(pivot);
+    const distance = delta.length();
+    line.visible = distance > .001;
+    if (!line.visible) return;
+    line.position.copy(pivot).lerp(nearest, .5);
+    line.quaternion.setFromUnitVectors(yAxis, delta.divideScalar(distance));
+    line.scale.y = distance;
+  };
+}
+
 function skeleton(root, meshes, spec) {
   const by = (role, side) => meshes.find(o => o.userData.role === role && (side == null || side === o.userData.side));
   const legs = [-1, 1].map(side => {
@@ -652,13 +672,15 @@ function skeleton(root, meshes, spec) {
   const reactions = forcePage ? legs.map(() => arrow(root, 0x64d7c7, 'Reacción del suelo')) : [];
   const feet = () => legs.map(l => root.worldToLocal(l.support.getWorldPosition(new T.Vector3())));
   const lever = spec.page === 77 ? {
-    muscle: arrow(root, 0x87cfc4, 'Dirección de la fuerza muscular'),
-    resistance: arrow(root, 0xf1a471, 'Dirección de la resistencia'),
+    muscle: arrow(root, 0x87cfc4, 'Dirección de la fuerza muscular', true),
+    resistance: arrow(root, 0xf1a471, 'Dirección de la resistencia', true),
+    effortArm: leverArm(root, 0x87cfc4, 'Brazo de momento de la fuerza muscular'),
+    resistanceArm: leverArm(root, 0xf1a471, 'Brazo de momento de la resistencia'),
     fulcrum: new T.Mesh(new T.SphereGeometry(.022, 18, 12),
       new T.MeshStandardMaterial({color: 0xefd27d, roughness: .54})),
   } : null;
   if (lever) {
-    lever.fulcrum.userData.label = 'Eje o punto de apoyo';
+    lever.fulcrum.userData = {label: 'Eje o punto de apoyo', ownedGeometry: true, ownedMaterial: true};
     root.add(lever.fulcrum);
   }
   return (mode, phase) => {
@@ -766,17 +788,25 @@ function skeleton(root, meshes, spec) {
       } else {
         const arm = arms[0];
         axis = arm.elbow.clone();
-        const hand = arm.elbow.clone().add(vec(0, -.24, 0).applyEuler(arm.lower.rotation));
-        force = axis.clone().lerp(hand, .22);
-        weightAt = hand;
+        arm.lower.updateWorldMatrix(true, true);
+        force = root.worldToLocal(arm.lower.localToWorld(vec(0, -.046, 0)));
+        weightAt = root.worldToLocal(centerOf(arm.hand));
         description = 'Tercer género · La fuerza queda entre eje y resistencia';
       }
-      lever.fulcrum.position.copy(axis).add(vec(.058, 0, 0));
-      force.x += .065;
-      weightAt.x += .063;
-      const direction = mode === 'primero' ? -1 : 1;
-      lever.muscle(force.clone().add(vec(0, -visual * direction, 0)), force);
-      lever.resistance(weightAt.clone().add(vec(0, visual, 0)), weightAt);
+      const profileX = axis.x + .065;
+      axis.x = force.x = weightAt.x = profileX;
+      lever.fulcrum.position.copy(axis);
+      const downward = vec(0, -1, 0);
+      const effortDirection = mode === 'primero' ? downward.clone() : yAxis.clone();
+      if (mode === 'tercero') {
+        effortDirection.copy(arms[0].shoulder).sub(force);
+        effortDirection.x = 0;
+        effortDirection.normalize();
+      }
+      lever.muscle(force.clone().addScaledVector(effortDirection, -visual), force);
+      lever.resistance(weightAt.clone().addScaledVector(downward, -visual), weightAt);
+      lever.effortArm(axis, force, effortDirection);
+      lever.resistanceArm(axis, weightAt, downward);
       return description;
     }
   };

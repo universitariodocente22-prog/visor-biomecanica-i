@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { MindARThree } from './vendor/mindar-image-three.prod.js';
-import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=paso-1';
+import { angleForView, loadAnatomy, makeRotateHandler, rayAt, readStructure, releaseAnatomy, setTissueLayer } from './anatomia.js?v=palancas-1';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
-import { createPlayback } from './movimiento.js?v=flujo-1';
+import { createPlayback } from './movimiento.js?v=palancas-1';
 
 export function createScanner(container, targets) {
   const engine = new MindARThree({
