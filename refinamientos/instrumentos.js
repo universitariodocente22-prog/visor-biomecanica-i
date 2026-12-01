@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createMotion } from './movimiento.js?v=referencias-gonio-1';
 
 const cyan = 0x63d4c2;
 const gold = 0xf5b768;
@@ -74,6 +75,19 @@ function analogGauge(g) {
     pointer.rotation.z = flexion;
     return 'Lectura de ejemplo · ' + Math.round(T.MathUtils.radToDeg(flexion)) + '°';
   };
+}
+
+function appliedGauge(host, source) {
+  const limb = new T.Group();
+  for (const node of source.children) limb.add(node.clone());
+  const bounds = new T.Box3().setFromObject(limb, true);
+  const center = bounds.getCenter(new T.Vector3());
+  const scale = 1.05 / (bounds.max.y - bounds.min.y);
+  const apply = createMotion(limb, {file: 'mmss', page: 39});
+  limb.position.copy(center).multiplyScalar(-scale);
+  limb.scale.setScalar(scale);
+  host.add(limb);
+  return (_, phase) => apply('flexion-codo', phase);
 }
 
 function dynamometer(g) {
@@ -175,6 +189,7 @@ export function makeInstruments(arm, leg) {
   const scene = new T.Group();
   const modes = new Map([
     ['goniometro', geometry(scene,'Goniómetro',analogGauge)],
+    ['goniometro-aplicado', geometry(scene, 'Goniómetro aplicado al codo', group => appliedGauge(group, arm))],
     ['dinamometro', geometry(scene,'Dinamómetro manual',dynamometer)],
     ['emg', geometry(scene,'Electromiografía de superficie',group => emg(group,arm))],
     ['plataforma', geometry(scene,'Plataforma de fuerza',group => forcePlatform(group,leg))],

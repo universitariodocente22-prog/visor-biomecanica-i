@@ -75,6 +75,10 @@ Las escenas de goniometría incorporan un instrumento graduado y una lectura de 
 
 El catálogo activa una demostración en cada una de sus 27 ilustraciones. El miembro inferior distingue el tendón calcáneo de BodyParts3D (FJ1405) y las representaciones esquemáticas de cartílago y ligamento colateral medial. Los cinco instrumentos de valoración incluyen registros y vectores ilustrativos. Las escenas posturales muestran referencias de superficie o una proyección estimada del centro de masa, y las escenas de columna recorren la anatomía vértebra por vértebra.
 
+## Referencias del goniómetro en el codo
+
+Las páginas 33 y 38 y el modo aplicado de la página 39 señalan tres referencias aproximadas sobre BodyParts3D. El acromion orienta el brazo fijo, el epicóndilo lateral indica dónde se centra el instrumento y la estiloides radial acompaña al brazo móvil. La página 39 conserva una demostración de la escala con el instrumento aislado. El ángulo de la pose aplicada representa la flexión respecto del reposo de la malla. [Referencias de goniometría](https://bcak.bc.ca/documents/315/BCAK-FASE-Manual-Sept-2022.pdf#page=112).
+
 ## Cartílago de la rodilla
 
 En la página 19, el cartílago tibiofemoral muestra los cóndilos femorales y las mesetas tibiales. El modo femoropatelar muestra el recubrimiento anterior de la tróclea femoral y la cara posterior de la patela. La patela se separa y gira de forma didáctica para que se vean ambas superficies. La extensión de cada recubrimiento se aproxima sobre las mallas óseas del atlas. [Articulaciones de la rodilla](https://openstax.org/books/anatomy-and-physiology-2e/pages/9-6-anatomy-of-selected-synovial-joints).

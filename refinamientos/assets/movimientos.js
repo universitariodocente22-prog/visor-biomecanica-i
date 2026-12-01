@@ -5,6 +5,9 @@
     'posterior'];
   const walkingForces = ['marcha', 'Marcha', 'Ocre: peso. Verde: componente vertical de la reacción del suelo en cada apoyo. Azul: dirección de avance. Las flechas indican dirección, sin escala de magnitud.', 'lateral-derecha'];
   const flexion = ['flexion-codo', 'Flexión y extensión', 'Compara el brazo fijo alineado con el húmero y el brazo móvil que acompaña el antebrazo.', 'lateral-derecha'];
+  const gaugeExplanation = 'Ubica en el modelo el acromion, el epicóndilo lateral y la estiloides radial. El brazo fijo sigue el húmero y el móvil acompaña el radio.';
+  const guideElbow = {phase: .5, label: 'Ver la pose de referencia'};
+  const appliedFlexion = ['flexion-codo', 'Flexión y extensión', gaugeExplanation, 'lateral-derecha', guideElbow];
   const squat = ['sentadilla', 'Descenso y ascenso', 'Observa la flexión de cadera, rodilla y tobillo y la dirección de la carga sobre la barra. El apoyo se mantiene durante todo el ciclo.', 'lateral-oblicua'];
   const curve = [
     ['flexion', 'Flexión', 'La línea dorada muestra la inclinación actual y la azul grisácea indica el reposo. Observa la flexión de perfil.', 'lateral'],
@@ -46,9 +49,10 @@
     29: [['rodamiento','Rodamiento','Las superficies cambian los puntos de contacto. Se aísla el componente de giro para estudiarlo.','lateral'],
       ['deslizamiento','Deslizamiento','La superficie se traslada respecto a la otra. Se amplía el desplazamiento para hacerlo visible.','lateral'],
       ['giro','Giro','La superficie gira alrededor de un eje sobre la zona de contacto.','oblicua']],
-    33: [flexion], 38: [flexion],
+    33: [appliedFlexion], 38: [appliedFlexion],
     39: [
-      ['goniometro','Goniómetro','Sigue el brazo móvil y la lectura angular mientras cambia la posición.','frontal'],
+      ['goniometro','Goniómetro · Escala','Sigue el brazo móvil y la lectura angular mientras cambia la posición.','frontal'],
+      ['goniometro-aplicado','Goniómetro · Sobre el codo',gaugeExplanation,'lateral-derecha',guideElbow],
       ['dinamometro','Dinamómetro manual','Observa cómo cambia la indicación al aumentar la fuerza aplicada.','oblicua'],
       ['emg','Electromiografía','Observa los electrodos y el registro ilustrativo de la actividad eléctrica.','frontal'],
       ['plataforma','Plataforma de fuerza','Compara la reacción vertical al trasladarse la carga entre los dos apoyos.','lateral-oblicua'],

@@ -5,12 +5,12 @@ import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { createHumanMotion, groundLevel } from './locomocion.js?v=apoyo-1';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=apoyo-1';
-import { makeInstruments } from './instrumentos.js?v=valoracion-1';
+import { makeInstruments } from './instrumentos.js?v=referencias-gonio-1';
 import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=postura-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=anclajes-1';
+import { createMotion, createPlayback } from './movimiento.js?v=referencias-gonio-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
