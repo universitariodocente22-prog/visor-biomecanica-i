@@ -128,3 +128,7 @@ La figura 3 de la página 72 muestra la extensión de rodilla con el pie derecho
 ## Cargas en la sentadilla
 
 En la ilustración de la página 116, la flecha ocre representa el peso de la barra y las flechas verdes indican las componentes verticales de reacción en las referencias plantares del modelo. La capa de extensores resalta el glúteo mayor y el cuádriceps. Las flechas tienen magnitud ilustrativa. La escena permite identificar líneas de acción y grupos musculares y carece de estimaciones de carga articular. [Cinemática de la sentadilla con barra](https://pmc.ncbi.nlm.nih.gov/articles/PMC11565377/).
+
+## Instrumentos de evaluación postural
+
+La figura 4 de la página 62 muestra la plomada con peso, las alturas proyectadas sobre una cuadrícula y el encuadre lateral de una cámara. Los indicadores siguen referencias del personaje. El visor ilustra el montaje y carece de calibración fotogramétrica, captura de imágenes y función diagnóstica. [Calibración y fiabilidad en evaluación postural](https://www.scielo.br/j/clin/a/pyLZn49HyjSXmJBtBrHqSYF/?lang=e).
