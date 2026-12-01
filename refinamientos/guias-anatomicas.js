@@ -13,7 +13,8 @@ const regions = [
 ];
 
 function line(host, color, label, radius = .003, overlay = false) {
-  const material = new T.MeshBasicMaterial({color, depthTest: !overlay, depthWrite: !overlay});
+  const material = new T.MeshBasicMaterial({color, depthTest: !overlay, depthWrite: !overlay,
+    toneMapped: !overlay});
   const object = new T.Mesh(new T.CylinderGeometry(radius, radius, 1, 12), material);
   object.userData = {label, ownedGeometry: true, ownedMaterial: true};
   if (overlay) object.renderOrder = 5;
@@ -361,7 +362,7 @@ export function posturalGuide(root, page) {
   const dots = ['Oreja', 'Acromion', 'Trocánter mayor', 'Referencia lateral de rodilla', 'Maléolo lateral']
     .map(label => dot(host, cyan, label, .015));
   const full = page === 47 || page === 54;
-  const projection = line(host, gold, 'Proyección vertical hacia el suelo', .003, true);
+  const projection = line(host, full ? 0xffc66d : gold, 'Proyección vertical hacia el suelo', full ? .007 : .003, true);
   const offsets = full
     ? dots.map(marker => {
       marker.material.transparent = true;

@@ -85,7 +85,7 @@ En la página 19, el cartílago tibiofemoral muestra los cóndilos femorales y l
 
 ## Dirección de fuerzas durante la marcha
 
-Las ilustraciones de apertura de las páginas 9 y 66 muestran el peso, el apoyo y la dirección de avance. En el visor, la flecha verde de cada pie nace en el marcador de apoyo y señala la componente vertical de la reacción del suelo mientras dura el contacto. En doble apoyo aparecen dos flechas. La flecha azul señala hacia delante mientras el modelo reproduce la marcha en el sitio. Se usa la pelvis como referencia visual aproximada para colocar el indicador del peso. Las flechas son cualitativas y tienen longitud fija. El marcador plantar representa una referencia del apoyo, diferenciada del centro de presión medido en una plataforma. Para la distinción entre componentes de la reacción del suelo, véase [Muscle forces and the demands of turning while walking](https://pmc.ncbi.nlm.nih.gov/articles/PMC12182865/).
+Las ilustraciones de apertura de las páginas 9 y 66 muestran el peso, el apoyo y la dirección de avance. En el visor, la flecha verde de cada pie nace en el marcador de apoyo y señala la componente vertical de la reacción del suelo mientras dura el contacto. En doble apoyo aparecen dos flechas. Se superponen a la figura para que su dirección y origen sean visibles desde el perfil. La flecha azul señala hacia delante mientras el modelo reproduce la marcha en el sitio. Se usa la pelvis como referencia visual aproximada para colocar el indicador del peso. Las flechas son cualitativas y tienen longitud fija. El marcador plantar representa una referencia del apoyo, diferenciada del centro de presión medido en una plataforma. Para la distinción entre componentes de la reacción del suelo, véase [Muscle forces and the demands of turning while walking](https://pmc.ncbi.nlm.nih.gov/articles/PMC12182865/).
 
 ## Variables espaciales de la marcha
 
@@ -105,7 +105,7 @@ Las páginas 43 y 50 trazan la envolvente de dos huellas aproximadas ligadas a l
 
 ## Referencias de perfil
 
-La figura 2 de la página 47 y la ilustración de apertura de la página 54 emplean una vertical de referencia. En el visor se sitúa por delante del maléolo lateral. Los marcadores aproximan las referencias de oreja, acromion, trocánter mayor, rodilla y maléolo a partir de la figura digital. Las líneas muestran la separación anteroposterior en el plano del perfil. La vertical es orientativa y carece de valor diagnóstico. [Referencias superficiales en la evaluación postural](https://pmc.ncbi.nlm.nih.gov/articles/PMC9680464/).
+La figura 2 de la página 47 y la ilustración de apertura de la página 54 emplean una vertical de referencia. En el visor se sitúa por delante del maléolo lateral y se dibuja encima de la silueta para que se lea a escala de teléfono. Los marcadores aproximan las referencias de oreja, acromion, trocánter mayor, rodilla y maléolo a partir de la figura digital. Las líneas muestran la separación anteroposterior en el plano del perfil. La vertical es orientativa y carece de valor diagnóstico. [Referencias superficiales en la evaluación postural](https://pmc.ncbi.nlm.nih.gov/articles/PMC9680464/).
 
 ## Brazo de momento lumbar
 

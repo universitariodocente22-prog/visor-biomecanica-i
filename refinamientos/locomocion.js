@@ -17,7 +17,12 @@ function forceMarker(parent, label, color, length, down = false, overlay = false
   const tip = new Mesh(new ConeGeometry(.018, .045, 14), paint);
   shaft.position.y = (length - .035) / 2;
   tip.position.y = length - .0225;
-  if (overlay) shaft.renderOrder = tip.renderOrder = 20;
+  shaft.userData = {ownedGeometry: true, ownedMaterial: true};
+  tip.userData.ownedGeometry = true;
+  if (overlay) {
+    shaft.renderOrder = tip.renderOrder = 20;
+    shaft.userData.overlayLabel = tip.userData.overlayLabel = true;
+  }
   marker.add(shaft, tip);
   if (down) marker.rotation.x = Math.PI;
   parent.add(marker);
@@ -269,8 +274,12 @@ export function createHumanMotion(mesh, clips, animated, page) {
   const coordinateArms = animated ? coordinateGaitArms(mesh) : null;
   const weight = [9, 66].includes(page)
     ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true, true) : null;
-  const groundForces = weight ? ['derecho', 'izquierdo'].map(side =>
-    forceMarker(mesh, 'Componente vertical de la reacción del suelo · Pie ' + side, 0x80d8c8, .17)) : [];
+  const groundForces = weight ? ['derecho', 'izquierdo'].map(side => {
+    const reaction = forceMarker(mesh, 'Componente vertical de la reacción del suelo · Pie ' + side,
+      0x45f0c5, .23, false, true);
+    reaction.scale.set(1.35, 1, 1.35);
+    return reaction;
+  }) : [];
   const forward = weight ? forceMarker(mesh, 'Dirección de avance', 0xa1beff, .25) : null;
   if (forward) forward.rotation.x = Math.PI / 2;
   const pelvis = mesh.getObjectByName('pelvis');
