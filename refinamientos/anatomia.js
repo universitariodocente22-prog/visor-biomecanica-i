@@ -294,9 +294,12 @@ export function createAnatomyViewer(host, showStructure) {
   const point = new THREE.Vector2();
   let tree;
   let playback;
+  let requestedView = 'oblicua';
+  let hasViewport = false;
   host.append(surface);
 
   function view(name) {
+    requestedView = name;
     const [yaw, pitch] = angleForView(name);
     const height = {rodilla: -.055, femoropatelar: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
     const detail = height !== undefined;
@@ -311,11 +314,12 @@ export function createAnatomyViewer(host, showStructure) {
 
   const observer = new ResizeObserver(() => {
     if (host.hidden || !host.clientWidth || !host.clientHeight) return;
-    const firstFrame = camera.aspect === 1;
+    const firstFrame = !hasViewport;
+    hasViewport = true;
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(host.clientWidth, host.clientHeight);
-    if (firstFrame) view('oblicua');
+    if (firstFrame) view(requestedView);
   });
   observer.observe(host);
 
