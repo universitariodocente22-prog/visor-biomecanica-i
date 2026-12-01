@@ -59,6 +59,10 @@ La marcha usa un ciclo de la cinemática de referencia [Gait2392](https://github
 
 La ilustración de apertura de la Unidad IX (página 104) compara el doble apoyo de la marcha con el vuelo de la carrera. Los botones de la escena pausan un instante representativo de cada ciclo y recuperan el perfil de la guía. La línea inferior muestra el nivel de referencia del suelo. Los marcadores indican el estado de contacto según los ciclos. En la marcha de la capa anatómica, se usa la parte inferior de las mallas de los pies para ajustar talón y antepié al suelo. La adaptación conserva las longitudes del muslo y la pierna, y representa el contacto en la marcha en el sitio. Las señales de apoyo de carrera y trote siguen siendo aproximaciones de sus ciclos. Las poses y su duración son ilustrativas.
 
+## Articulaciones posteriores de la caja torácica
+
+En las páginas 94, 99 y 100, los puntos ocres señalan la referencia de la cabeza costal y los cuadros turquesa el tubérculo próximo a la apófisis transversa de la vértebra correspondiente. Las costillas 11 y 12 conservan el marcador de cabeza costal. Los marcadores indican zonas anatómicas aproximadas sobre BodyParts3D. El movimiento usa un pivote fijo en la cabeza y muestra el desplazamiento resultante del tubérculo. La orientación de las facetas y la cinemática de contacto requieren una segmentación más detallada. [Anatomía costovertebral y costotransversa](https://pmc.ncbi.nlm.nih.gov/articles/PMC9148345/).
+
 ## Escenas con detalle anatómico
 
 El modo sin cámara usa iluminación de estudio y relieve de superficie para distinguir hueso, cartílago, músculos y lóbulos pulmonares. El relieve y los tonos son una interpretación visual aplicada a las mallas del atlas. La figura vestida incorpora el mapa de piel original de MakeHuman a 2048 × 2048, [publicado como CC0 en el paquete de activos del sistema](https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
