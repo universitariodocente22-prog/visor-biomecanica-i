@@ -29,7 +29,8 @@
     19: [
       ['hueso','Hueso','Identifica las piezas que sostienen el miembro inferior.','oblicua'],
       ['musculo','Músculo','Compara los grupos superficiales con las estructuras óseas.','oblicua'],
-      ['cartilago','Cartílago','Distingue el recubrimiento esquemático de cóndilos y mesetas tibiales en los compartimentos medial y lateral.','rodilla'],
+      ['cartilago','Cartílago tibiofemoral','Distingue el recubrimiento esquemático de cóndilos y mesetas tibiales en los compartimentos medial y lateral.','rodilla'],
+      ['femoropatelar','Cartílago femoropatelar','La patela se separa y se gira para mostrar su cara posterior. Compara esa superficie con la tróclea situada en el extremo distal del fémur.','femoropatelar'],
       ['ligamento','Ligamento','Localiza la unión entre fémur y tibia en la cara medial de la rodilla.','rodilla'],
       ['tendon','Tendón','Sigue el tendón calcáneo desde la pierna hasta su inserción.','tobillo'],
     ],

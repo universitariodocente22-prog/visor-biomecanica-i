@@ -6,21 +6,26 @@ function covering(bone, limits, label) {
   const {position, normal} = bone.geometry.attributes;
   const index = bone.geometry.index;
   const visible = [];
+  const surfaceNormals = [];
   for (let i=0;i<(index?.count ?? position.count);i+=3) {
     const corners = [i, i+1, i+2].map(n => index ? index.getX(n) : n);
     const averageX = corners.reduce((sum, n) => sum + position.getX(n), 0)/3;
     const averageY = corners.reduce((sum, n) => sum + position.getY(n), 0)/3;
-    const averageNormal = corners.reduce((sum, n) => sum + normal.getY(n), 0)/3;
-    if (!limits(averageX, averageY, averageNormal)) continue;
+    const averageZ = corners.reduce((sum, n) => sum + position.getZ(n), 0)/3;
+    const averageNormalY = corners.reduce((sum, n) => sum + normal.getY(n), 0)/3;
+    const averageNormalZ = corners.reduce((sum, n) => sum + normal.getZ(n), 0)/3;
+    if (!limits(averageX, averageY, averageZ, averageNormalY, averageNormalZ)) continue;
     for (const n of corners) {
       for (const [axis, getter] of ['getX','getY','getZ'].entries()) {
-        visible.push(position[getter](n) + .0026*normal[getter](n));
+        const direction = normal[getter](n);
+        visible.push(position[getter](n) + .0026 * direction);
+        surfaceNormals.push(direction);
       }
     }
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(visible,3));
-  geometry.computeVertexNormals();
+  geometry.setAttribute('normal', new T.Float32BufferAttribute(surfaceNormals, 3));
   const layer = new T.Mesh(geometry,new T.MeshStandardMaterial({
     color: 0x79bab6, roughness:.43, metalness:0, side:T.DoubleSide,
   }));
@@ -73,6 +78,7 @@ export function tissueDemo(root) {
   const tendon = root.children.find(n => n.userData.role === 'tendon');
   const femur = bones.find(n => n.userData.label.startsWith('Fémur'));
   const tibia = bones.find(n => n.userData.label.startsWith('Tibia'));
+  const patella = bones.find(n => n.userData.label.startsWith('Patela'));
   const low = new T.Box3().setFromObject(femur).min.y;
   const tibialBounds = new T.Box3().setFromObject(tibia);
   const high = tibialBounds.max.y;
@@ -83,14 +89,31 @@ export function tissueDemo(root) {
     const region = side > 0 ? 'medial' : 'lateral';
     const inCompartment = x => side * (x - midline) > .0045;
     return [
-      covering(femur, (x, y, ny) => inCompartment(x) && y < low + .028 && ny < -.10,
+      covering(femur, (x, y, _z, ny) => inCompartment(x) && y < low + .028 && ny < -.10,
         'Cartílago del cóndilo femoral ' + region + ' · Esquema'),
-      covering(tibia, (x, y, ny) => inCompartment(x) && y > high - .016 && ny > .55,
+      covering(tibia, (x, y, _z, ny) => inCompartment(x) && y > high - .016 && ny > .55,
         'Cartílago de la meseta tibial ' + region + ' · Esquema'),
     ];
   });
+  patella.geometry.computeBoundingBox();
+  const patellarBounds = patella.geometry.boundingBox;
+  const center = patellarBounds.getCenter(v());
+  const trochlea = covering(femur, (x, y, z, _ny, nz) =>
+    Math.abs(x - center.x) < .024 && y > low + .014 && y < patellarBounds.max.y + .024
+      && z > patellarBounds.min.z - .012 && nz > .38,
+    'Cartílago de la tróclea femoral · Esquema');
+  const facet = covering(patella, (_x, y, _z, _ny, nz) =>
+    y > patellarBounds.min.y + .008 && nz < -.38,
+    'Cartílago de la cara articular posterior de la patela · Esquema');
+  for (const surface of [trochlea, facet]) surface.material.color.setHex(0x458f8a);
+  patella.add(facet);
+  const restingPosition = patella.position.clone();
+  const restingRotation = patella.quaternion.clone();
+  const turned = restingRotation.clone().multiply(new T.Quaternion().setFromAxisAngle(v(0, 1), -2.44));
+  const separated = restingPosition.clone().add(v(0, .052, .095))
+    .add(center.clone().applyQuaternion(restingRotation)).sub(center.clone().applyQuaternion(turned));
   const ligament = medialLigament(femur, tibia, high);
-  root.add(...cartilage,ligament);
+  root.add(...cartilage, trochlea, ligament);
   let activeMode;
   for (const part of [...bones,...muscles,tendon].filter(Boolean)) {
     const source=part.material;
@@ -101,11 +124,13 @@ export function tissueDemo(root) {
     part.userData.ownedMaterial=true;
   }
   return (mode,phase) => {
-    const insets = ['cartilago','ligamento','tendon'];
-    const focus = insets.includes(mode);
     if (mode !== activeMode) {
       activeMode = mode;
       cartilage.forEach(p => {p.visible=mode==='cartilago';});
+      const patellofemoral = mode === 'femoropatelar';
+      trochlea.visible = facet.visible = patellofemoral;
+      patella.position.copy(patellofemoral ? separated : restingPosition);
+      patella.quaternion.copy(patellofemoral ? turned : restingRotation);
       ligament.visible=mode==='ligamento';
       if (tendon) tendon.visible=mode==='tendon';
     }
@@ -122,10 +147,12 @@ export function tissueDemo(root) {
       muscle.material.emissive.setHex(0x8b3122);
       muscle.material.emissiveIntensity=.16*pulse;
     }
-    const target=mode==='cartilago'?cartilage:mode==='ligamento'?[ligament]:[tendon].filter(Boolean);
-    if(focus){
-      for(const item of target){
-        item.material.emissive.setHex(0x70ad98);
+    const target = {
+      cartilago: cartilage, femoropatelar: [trochlea, facet], ligamento: [ligament], tendon: tendon ? [tendon] : [],
+    }[mode];
+    if (target) {
+      for (const item of target) {
+        item.material.emissive.setHex(mode === 'femoropatelar' ? 0x28635e : 0x70ad98);
         item.material.emissiveIntensity=.14+.27*pulse;
       }
     }
@@ -133,6 +160,7 @@ export function tissueDemo(root) {
       hueso:'Fémur, tibia, fíbula y patela',
       musculo:'Músculos de cadera, muslo, pierna y pie',
       cartilago:'Cartílago tibiofemoral · Compartimentos medial y lateral',
+      femoropatelar: 'Vista separada · Tróclea femoral y cara posterior de la patela',
       ligamento:'Ligamento · Unión entre huesos',
       tendon:'Tendón calcáneo · Inserción en el calcáneo',
     })[mode];
