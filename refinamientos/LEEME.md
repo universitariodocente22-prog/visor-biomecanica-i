@@ -96,3 +96,7 @@ La figura 2 de la página 47 y la ilustración de apertura de la página 54 empl
 ## Brazo de momento lumbar
 
 La figura 4 de la página 90 relaciona la postura con la carga lumbar. El modo Flexión con carga mantiene un peso ilustrativo constante y muestra cómo aumenta su brazo de momento respecto de una referencia lumbar inferior. La dirección del peso es vertical y el brazo indicado es horizontal. El esquema permite comparar momentos externos cualitativamente. La presión intradiscal requiere mediciones o un modelo que incorpore estructuras y fuerzas musculares. [Carga y presión intradiscal](https://pubmed.ncbi.nlm.nih.gov/11740371/) · [Influencia de las fuerzas musculares](https://pubmed.ncbi.nlm.nih.gov/8964785/).
+
+## Volumen, flujo y presión en reposo
+
+En la página 99 las flechas muestran la dirección del aire en la tráquea y el desplazamiento del diafragma. El texto de fase compara la presión alveolar con la atmosférica durante el flujo y señala el equilibrio al terminar cada fase. El movimiento, el volumen y la presión se muestran de forma cualitativa. [Mecánica de la ventilación pulmonar](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing).
