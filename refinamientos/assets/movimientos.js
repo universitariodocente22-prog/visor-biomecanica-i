@@ -38,6 +38,7 @@
       ['musculo','Músculo','Compara los grupos superficiales con las estructuras óseas.','oblicua'],
       ['cartilago','Cartílago tibiofemoral','Distingue el recubrimiento esquemático de cóndilos y mesetas tibiales en los compartimentos medial y lateral.','rodilla'],
       ['femoropatelar','Cartílago femoropatelar','La patela se separa y se gira para mostrar su cara posterior. Compara esa superficie con la tróclea situada en el extremo distal del fémur.','femoropatelar'],
+      ['meniscos','Meniscos','Observa la meseta tibial desde arriba. El menisco medial tiene forma de C y el lateral es más circular. El fémur se oculta para ver los dos.','meniscos'],
       ['ligamento','Ligamento','Localiza la unión entre fémur y tibia en la cara medial de la rodilla.','rodilla'],
       ['tendon','Tendón','Sigue el tendón calcáneo desde la pierna hasta su inserción.','tobillo'],
     ],

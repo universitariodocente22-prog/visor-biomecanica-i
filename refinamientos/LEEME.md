@@ -83,7 +83,7 @@ Las páginas 33 y 38 y el modo aplicado de la página 39 señalan tres referenci
 
 ## Cartílago de la rodilla
 
-En la página 19, el cartílago tibiofemoral muestra los cóndilos femorales y las mesetas tibiales. El modo femoropatelar muestra el recubrimiento anterior de la tróclea femoral y la cara posterior de la patela. La patela se separa y gira de forma didáctica para que se vean ambas superficies. La extensión de cada recubrimiento se aproxima sobre las mallas óseas del atlas. [Articulaciones de la rodilla](https://openstax.org/books/anatomy-and-physiology-2e/pages/9-6-anatomy-of-selected-synovial-joints).
+En la página 19, el cartílago tibiofemoral muestra los cóndilos femorales y las mesetas tibiales. El modo femoropatelar muestra el recubrimiento anterior de la tróclea femoral y la cara posterior de la patela. La patela se separa y gira de forma didáctica para que se vean ambas superficies. El modo Meniscos muestra la meseta tibial desde arriba y separa el menisco medial en C del lateral más circular. Las cuñas se ajustan a la superficie de la tibia y sus extremos quedan hacia el área intercondílea. La extensión de los recubrimientos y de los meniscos se aproxima sobre las mallas óseas del atlas. Las raíces y el movimiento meniscal requieren otra segmentación. [Anatomía de los meniscos](https://www.ncbi.nlm.nih.gov/books/NBK519494/). [Articulaciones de la rodilla](https://openstax.org/books/anatomy-and-physiology-2e/pages/9-6-anatomy-of-selected-synovial-joints).
 
 ## Dirección de fuerzas durante la marcha
 
