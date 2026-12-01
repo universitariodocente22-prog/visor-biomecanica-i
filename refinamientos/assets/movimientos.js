@@ -27,7 +27,7 @@
     ['lumbar','Lordosis lumbar','Observa la convexidad hacia anterior de la región lumbar.','lateral'],
     ['sacra','Cifosis sacra','Sigue la curvatura del sacro desde la vista lateral.','lateral'],
   ];
-  const girdles = 'Ocre: eje entre hombros. Turquesa: eje entre caderas. Desde arriba, compara qué lado se adelanta en cada instante. Los ángulos corresponden al modelo.';
+  const girdles = 'Ocre: eje entre hombros. Turquesa: eje entre caderas. Desde arriba, compara qué lado se adelanta en cada instante. La separación es el ángulo entre ambos ejes en ese instante.';
   const byPage = {
     9: [walkingForces],
     15: [['sagital','Plano sagital','El eje mediolateral atraviesa de lado a lado y es perpendicular al plano sagital. Observa la flexión de hombro.','oblicua'],
