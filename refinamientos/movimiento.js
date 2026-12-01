@@ -252,6 +252,52 @@ function respiration(root, meshes, spec) {
   };
 }
 
+function lumbarLoad(root, box, pivot) {
+  const mid = box.getCenter(new T.Vector3());
+  const axial = arrow(root, 0xef9c52, 'Dirección de la carga axial');
+  const frame = new T.Group();
+  root.add(frame);
+  const weight = arrow(frame, 0xef9c52, 'Peso de la carga externa');
+  const material = new T.MeshBasicMaterial({color: 0x68cebd, toneMapped: false});
+  const bar = new T.Mesh(new T.CylinderGeometry(.002, .002, 1, 12), material);
+  bar.rotation.x = Math.PI / 2;
+  bar.userData = {label: 'Brazo de momento de la carga externa', ownedGeometry: true, ownedMaterial: true};
+  frame.add(bar);
+  const ends = [0, 1].map(index => {
+    const marker = new T.Mesh(new T.SphereGeometry(.005, 14, 10), material);
+    marker.userData = {
+      label: index ? 'Línea de acción del peso' : 'Referencia del segmento lumbar inferior',
+      ownedGeometry: true,
+    };
+    frame.add(marker);
+    return marker;
+  });
+  const load = new T.Mesh(new T.BoxGeometry(.037, .037, .037),
+    new T.MeshStandardMaterial({color: 0x7188a2, roughness: .45}));
+  load.userData = {label: 'Carga externa · Esquema', ownedGeometry: true, ownedMaterial: true};
+  frame.add(load);
+
+  return (mode, amount) => {
+    const flexed = mode === 'flexion';
+    frame.visible = flexed;
+    const tip = vec(mid.x, box.max.y - .010, mid.z);
+    axial(flexed ? tip : tip.clone().add(vec(0, .045 + .055 * amount, 0)), tip);
+    if (!flexed) return;
+
+    const x = box.max.x + .012;
+    const distance = .055 + .064 * amount;
+    const start = vec(x, pivot.y, pivot.z);
+    const finish = start.clone().add(vec(0, 0, distance));
+    ends[0].position.copy(start);
+    ends[1].position.copy(finish);
+    bar.position.copy(start).lerp(finish, .5);
+    bar.scale.y = distance;
+    const application = finish.clone().add(vec(0, .071, 0));
+    load.position.copy(application);
+    weight(application, finish);
+  };
+}
+
 function spine(root, meshes, spec) {
   const pieces = meshes.filter(o => ['vertebra', 'disc'].includes(o.userData.role))
     .map(o => {
@@ -261,8 +307,8 @@ function spine(root, meshes, spec) {
   const lowest = Math.min(...pieces.map(p => p.pivot.y));
   const height = Math.max(...pieces.map(p => p.pivot.y)) - lowest;
   const box = sizeOf(root);
-  const mid = box.getCenter(new T.Vector3());
-  const load = spec.page === 90 ? arrow(root, 0xef9c52, 'Dirección de la carga axial') : null;
+  const load = spec.page === 90
+    ? lumbarLoad(root, box, pieces.find(piece => piece.pivot.y === lowest).pivot) : null;
   return (mode, phase) => {
     const amount = rise(phase);
     const angles = {flexion: .44, extension: -.34, lateral: .38, rotacion: .48};
@@ -287,10 +333,7 @@ function spine(root, meshes, spec) {
         rig.position.y -= height * .17 * (t * bend) ** 2;
       }
     }
-    if (load) {
-      const tip = vec(mid.x, box.max.y - .010, mid.z + (mode === 'flexion' ? .5 * height * .44 * amount : 0));
-      load(tip.clone().add(vec(0, .045 + .055 * amount, 0)), tip);
-    }
+    load?.(mode, amount);
   };
 }
 

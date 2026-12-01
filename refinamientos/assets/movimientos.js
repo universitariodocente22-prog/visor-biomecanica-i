@@ -77,7 +77,7 @@
     78: [flexion],
     88: curve,
     90: [['axial','Carga axial','Las flechas muestran la dirección de la carga sobre el segmento lumbar.','lateral'],
-      ['flexion','Flexión con carga','La columna cambia de postura; el modelo muestra el movimiento de forma cualitativa.','lateral']],
+      ['flexion','Flexión con carga','La carga conserva su peso. Al alejarla, aumenta la distancia horizontal entre la referencia lumbar y la línea de acción del peso.','lateral']],
     94: [normal], 97: [normal, ['esfuerzo','Inspiración con esfuerzo','La caja torácica y el diafragma recorren una amplitud mayor.','oblicua'], ['forzada','Espiración forzada','El tórax reduce su volumen por debajo de la referencia de reposo en este esquema.','oblicua']], 99: [normal],
     100: [
       ['combinado','Movimientos combinados','La caja torácica aumenta sus diámetros anteroposterior y transversal durante la inspiración.','oblicua'],
