@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { appendCostalMargin, costalHead } from './arco-costal.js?v=arco-1';
+import { appendCostalMargin, costalHead, costalJointGuide } from './arco-costal.js?v=anclajes-1';
 
 const yAxis = new T.Vector3(0, 1, 0);
 const vec = (x, y, z) => new T.Vector3(x, y, z);
@@ -93,7 +93,7 @@ function deformSurface(mesh, weightFor, movePoint) {
   };
 }
 
-function respiration(root, meshes, spec) {
+function respiration(root, meshes, spec, vertebrae) {
   const bounds = sizeOf(root);
   const center = bounds.getCenter(new T.Vector3());
   const front = arrow(root, 0xf4b365, 'Aumento anteroposterior');
@@ -107,6 +107,7 @@ function respiration(root, meshes, spec) {
     const rig = hinge(root, pivot, [mesh]);
     return {side, level, pivot, rig, mesh, matrix: new T.Matrix4()};
   });
+  const showJoints = vertebrae ? costalJointGuide(root, ribs, vertebrae) : null;
   const sternumMesh = meshes.find(o => o.userData.role === 'sternum');
   const sternumPivot = centerOf(sternumMesh);
   const sternum = hinge(root, sternumPivot, [sternumMesh]);
@@ -194,6 +195,7 @@ function respiration(root, meshes, spec) {
       }
       lastMode = mode;
     }
+    const posterior = mode === 'anclajes-costales';
     const [volume, stage, speed] = breathingCurve(mode, phase);
     const amount = volume * (mode === 'esfuerzo' ? 1.45 : 1);
     const pump = mode === 'balde' ? 0 : amount;
@@ -206,6 +208,7 @@ function respiration(root, meshes, spec) {
       rig.updateMatrix();
       matrix.multiplyMatrices(rig.matrix, origin.makeTranslation(-pivot.x, -pivot.y, -pivot.z));
     }
+    showJoints?.(posterior);
     sternum.position.copy(sternumPivot).add(vec(0, .009 * pump, .010 * pump));
     sternum.rotation.x = -.027 * pump;
     sternum.updateMatrix();
@@ -235,15 +238,16 @@ function respiration(root, meshes, spec) {
       else domeArrow(end, start);
     }
 
-    const sagittal = spec.page === 100 ? Math.max(0, pump) : 0;
-    const lateral = spec.page === 100 ? Math.max(0, bucket) : 0;
+    const sagittal = spec.page === 100 && !posterior ? Math.max(0, pump) : 0;
+    const lateral = spec.page === 100 && !posterior ? Math.max(0, bucket) : 0;
     const frontBase = vec(center.x, center.y + .045, bounds.max.z + .013);
     front(frontBase, frontBase.clone().add(vec(0, .033 * sagittal, .035 * sagittal)));
     for (const [i, side] of [-1, 1].entries()) {
       const base = vec(side < 0 ? bounds.min.x - .005 : bounds.max.x + .005, center.y - .072, center.z);
       width[i](base, base.clone().add(vec(side * .048 * lateral, .015 * lateral, 0)));
     }
-    if (air) {
+    if (air && posterior) air(airway, airway);
+    if (air && !posterior) {
       const distance = .080 * Math.min(1, Math.abs(speed) / 4);
       const tip = airway.clone().add(vec(0, distance, 0));
       if (speed > 0) air(tip, airway);
@@ -869,12 +873,12 @@ function skeleton(root, meshes, spec) {
   };
 }
 
-export function createMotion(root, spec) {
+export function createMotion(root, spec, vertebrae) {
   const meshes = [];
   root.traverse(object => { if (object.isMesh) meshes.push(object); });
   const known = {
-    torax: () => respiration(root, meshes, spec),
-    respiracion: () => respiration(root, meshes, spec),
+    torax: () => respiration(root, meshes, spec, vertebrae),
+    respiracion: () => respiration(root, meshes, spec, vertebrae),
     columna: () => spine(root, meshes, spec),
     lumbar: () => spine(root, meshes, spec),
     codo: () => elbow(root, meshes, spec.page),

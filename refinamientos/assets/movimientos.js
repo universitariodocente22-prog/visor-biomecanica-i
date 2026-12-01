@@ -1,5 +1,8 @@
 (() => {
   const normal = ['normal', 'Respiración tranquila', 'El diafragma desciende y la caja torácica se expande en la inspiración. En la espiración tranquila vuelven hacia la posición de reposo.', 'oblicua'];
+  const costalJoints = ['anclajes-costales', 'Articulaciones posteriores',
+    'Puntos ocres: cabezas costales. Cuadros turquesa: tubérculos articulados con las apófisis transversas de T1 a T10. Las costillas 11 y 12 carecen de articulación costotransversa.',
+    'posterior'];
   const walkingForces = ['marcha', 'Marcha', 'Ocre: peso. Verde: componente vertical de la reacción del suelo en cada apoyo. Azul: dirección de avance. Las flechas indican dirección, sin escala de magnitud.', 'lateral-derecha'];
   const flexion = ['flexion-codo', 'Flexión y extensión', 'Compara el brazo fijo alineado con el húmero y el brazo móvil que acompaña el antebrazo.', 'lateral-derecha'];
   const squat = ['sentadilla', 'Descenso y ascenso', 'Observa la flexión de cadera, rodilla y tobillo y la dirección de la carga sobre la barra. El apoyo se mantiene durante todo el ciclo.', 'lateral-oblicua'];
@@ -78,11 +81,11 @@
     88: curve,
     90: [['axial','Carga axial','Las flechas muestran la dirección de la carga sobre el segmento lumbar.','lateral'],
       ['flexion','Flexión con carga','La carga conserva su peso. Al alejarla, aumenta la distancia horizontal entre la referencia lumbar y la línea de acción del peso.','lateral']],
-    94: [normal], 97: [normal, ['esfuerzo','Inspiración con esfuerzo','La caja torácica y el diafragma recorren una amplitud mayor.','oblicua'], ['forzada','Espiración forzada','El tórax reduce su volumen por debajo de la referencia de reposo en este esquema.','oblicua']], 99: [['normal','Respiración tranquila','Sigue las flechas del aire y del diafragma. La presión alveolar cambia respecto a la atmosférica durante el flujo. El volumen es máximo al final de la inspiración.','oblicua']],
+    94: [normal, costalJoints], 97: [normal, ['esfuerzo','Inspiración con esfuerzo','La caja torácica y el diafragma recorren una amplitud mayor.','oblicua'], ['forzada','Espiración forzada','El tórax reduce su volumen por debajo de la referencia de reposo en este esquema.','oblicua']], 99: [['normal','Respiración tranquila','Sigue las flechas del aire y del diafragma. La presión alveolar cambia respecto a la atmosférica durante el flujo. El volumen es máximo al final de la inspiración.','oblicua'], costalJoints],
     100: [
       ['combinado','Movimientos combinados','La caja torácica aumenta sus diámetros anteroposterior y transversal durante la inspiración.','oblicua'],
       ['bomba','Asa de bomba','Las costillas superiores y el esternón ascienden y avanzan. Obsérvalo de perfil.','lateral'],
-      ['balde','Asa de balde','Las porciones laterales de las costillas inferiores ascienden y se separan. Obsérvalo de frente.','frontal']],
+      ['balde','Asa de balde','Las porciones laterales de las costillas inferiores ascienden y se separan. Obsérvalo de frente.','frontal'], costalJoints],
     104: [
       ['marcha','Marcha','El talón delantero y el antepié posterior coinciden en el suelo durante el doble apoyo.','lateral-derecha',
         {phase: 0, label: 'Ver doble apoyo de la guía'}],

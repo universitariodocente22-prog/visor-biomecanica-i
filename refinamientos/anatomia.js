@@ -10,7 +10,7 @@ import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.j
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=palancas-2';
+import { createMotion, createPlayback } from './movimiento.js?v=anclajes-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -87,6 +87,15 @@ export async function loadAnatomy(spec) {
   const instruments = spec.file === 'instrumentos' ? await instrumentsWithAnatomy() : null;
   const data = instruments ?? await loadSource(spec.file);
   const human = spec.file === 'persona';
+  let vertebrae;
+  if (spec.motion?.some(({id}) => id === 'anclajes-costales')) {
+    const {scene: spine} = await loadSource('columna');
+    vertebrae = new Map();
+    for (const node of spine.children) {
+      const level = node.userData.label?.match(/^Vértebra torácica T (\d+)$/);
+      if (level) vertebrae.set(Number(level[1]), node);
+    }
+  }
   const mesh = instruments ? data.scene : human ? cloneSkeleton(data.scene) : data.scene.clone(true);
   if (spec.page === 19) {
     const {scene} = await loadSource('tendon-calcaneo');
@@ -131,7 +140,7 @@ export async function loadAnatomy(spec) {
     if (instruments) return instruments.motion;
     if (spec.page === 19) return tissueDemo(mesh);
     if ([60,83,85].includes(spec.page)) return spinalGuide(mesh, spec.page);
-    return createMotion(mesh, spec);
+    return createMotion(mesh, spec, vertebrae);
   }
   mesh.position.sub(center);
   model.scale.setScalar(factor);
@@ -208,15 +217,18 @@ export function releaseAnatomy(root) {
 }
 
 export function readStructure(intersections) {
+  let first = '';
   for (const hit of intersections) {
     let label;
     for (let object = hit.object; object; object = object.parent) {
       if (!object.visible) { label = ''; break; }
       label ??= object.userData.label;
     }
-    if (label) return label;
+    if (!label) continue;
+    if (hit.object.userData.overlayLabel) return label;
+    first ||= label;
   }
-  return '';
+  return first;
 }
 
 export function makeRotateHandler(canvas, {move, select}) {
