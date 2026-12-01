@@ -44,7 +44,7 @@
       ['traccion','Tracción','Las fuerzas se alejan entre sí a lo largo del eje del fémur.','frontal'],
       ['compresion','Compresión','Las fuerzas se dirigen hacia el centro a lo largo del eje del fémur.','frontal'],
       ['cizalla','Cizallamiento','Las fuerzas opuestas se aplican de forma transversal.','frontal'],
-      ['flexion','Flexión','Dos apoyos reaccionan frente a una carga transversal aplicada en el centro. El centro se desplaza en el sentido de la fuerza aplicada.','frontal'],
+      ['flexion','Flexión','La carga central curva el hueso entre dos apoyos. Azul: cara cóncava, sometida a compresión. Coral: cara convexa, sometida a tracción. Las flechas verdes señalan las reacciones.','frontal'],
       ['torsion','Torsión','El momento aplicado hace girar el extremo proximal alrededor del eje longitudinal. La mordaza fija el extremo distal.','torsion']],
     29: [['rodamiento','Rodamiento','Las superficies cambian los puntos de contacto. Se aísla el componente de giro para estudiarlo.','lateral'],
       ['deslizamiento','Deslizamiento','La superficie se traslada respecto a la otra. Se amplía el desplazamiento para hacerlo visible.','lateral'],

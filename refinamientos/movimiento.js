@@ -589,6 +589,22 @@ function twistArrow(root, base, direction) {
   return handle;
 }
 
+function sectionEdge(mesh, height, side) {
+  const {position} = mesh.geometry.attributes;
+  const sample = new T.Vector3();
+  const result = new T.Vector3();
+  let best = -Infinity;
+  for (let i = 0; i < position.count; i++) {
+    sample.fromBufferAttribute(position, i);
+    if (Math.abs(sample.y - height) > .004) continue;
+    const score = side * sample.x;
+    if (score <= best) continue;
+    best = score;
+    result.copy(sample);
+  }
+  return Number.isFinite(best) ? result : null;
+}
+
 function loadBone(root, meshes) {
   const femur = meshes[0];
   const box = sizeOf(femur);
@@ -596,21 +612,53 @@ function loadBone(root, meshes) {
   const top = vec(mid.x, box.max.y - .018, mid.z);
   const bottom = vec(mid.x, box.min.y + .018, mid.z);
   const forces = [arrow(root, 0xf2ac61, 'Fuerza aplicada'),
-    arrow(root, 0xf2ac61, 'Fuerza aplicada'), arrow(root, 0x66d6c5, 'Carga transversal')];
+    arrow(root, 0xf2ac61, 'Fuerza aplicada')];
   const torque = twistArrow(root, top, -1);
   const fixtureMaterial = new T.MeshStandardMaterial({color: 0x788999, roughness: .48});
   const clamp = new T.Mesh(new T.BoxGeometry(.086, .028, .080), fixtureMaterial);
   clamp.position.copy(bottom).add(vec(0, -.018, 0));
   clamp.userData = {label: 'Mordaza · Extremo distal fijo', ownedGeometry: true, ownedMaterial: true};
   root.add(clamp);
-  const supports = [top, bottom].map(contact => {
+  const contacts = [top, bottom].map(end => sectionEdge(femur, end.y, -1) ?? end);
+  const supports = contacts.map(contact => {
     const support = new T.Mesh(new T.ConeGeometry(.023, .045, 4), fixtureMaterial);
-    support.position.copy(contact).add(vec(-.040, 0, 0));
+    support.position.copy(contact).add(vec(-.0225, 0, 0));
     support.rotation.z = -Math.PI / 2;
     support.userData = {label: 'Apoyo de flexión', ownedGeometry: true};
     root.add(support);
     return support;
   });
+  clamp.userData.ownedMaterial = true;
+  const span = contacts[0].y - contacts[1].y;
+  const loadHeight = contacts[1].y + span / 2;
+  const loadPoint = sectionEdge(femur, loadHeight, 1) ?? vec(mid.x, loadHeight, mid.z);
+  loadPoint.y = loadHeight;
+  const bending = (height, amount) => {
+    const fraction = T.MathUtils.clamp((height - contacts[1].y) / span, 0, 1);
+    return -.033 * 4 * fraction * (1 - fraction) * amount;
+  };
+  const fibers = [
+    [-1, 0xf78476, 'Cara convexa · Tracción'],
+    [1, 0x79d7ff, 'Cara cóncava · Compresión'],
+  ].map(([side, color, label]) => {
+    const samples = [.30, .40, .50, .60, .70].map(fraction => {
+      const y = contacts[1].y + span * fraction;
+      return sectionEdge(femur, y, side) ?? vec(mid.x + .013 * side, y, mid.z);
+    });
+    const material = new T.MeshBasicMaterial({color, toneMapped: false, depthTest: false,
+      depthWrite: false, transparent: true});
+    const links = samples.slice(1).map((_, i) => {
+      const line = new T.Mesh(new T.CylinderGeometry(.0027, .0027, 1, 10), material);
+      line.userData = {label, overlayLabel: true, ownedGeometry: true, ownedMaterial: i === 0};
+      line.renderOrder = 10;
+      root.add(line);
+      return line;
+    });
+    return {samples, links};
+  });
+  const bendingLoad = arrow(root, 0xf2ac61, 'Carga transversal aplicada', true);
+  const bendingReactions = contacts.map((_, i) => arrow(root, 0x66d6c5,
+    'Reacción del apoyo ' + (i === 0 ? 'proximal' : 'distal'), true));
   let load = 0;
   let kind;
   const deform = deformSurface(femur, p =>
@@ -624,7 +672,7 @@ function loadBone(root, meshes) {
     } else if (kind === 'cizalla') {
       p.x += .022 * t * load;
     } else if (kind === 'flexion') {
-      p.x -= .033 * (1 - t * t) * load;
+      p.x += bending(p.y, load);
     } else if (kind === 'torsion') {
       const angle = .56 * Math.max(0, (p.y - bottom.y) / (top.y - bottom.y)) * load;
       const dx = p.x - mid.x;
@@ -640,21 +688,35 @@ function loadBone(root, meshes) {
     const len = .038 + .074 * load;
     torque.visible = clamp.visible = mode === 'torsion';
     torque.rotation.y = .56 * load;
-    for (const support of supports) support.visible = mode === 'flexion';
-    for (const link of forces) link(mid, mid);
+    const flexing = mode === 'flexion';
+    for (const support of supports) support.visible = flexing;
+    for (const {samples, links} of fibers) {
+      const positions = flexing ? samples.map(point => point.clone().add(vec(bending(point.y, load), 0, 0))) : [];
+      for (const [i, line] of links.entries()) {
+        line.visible = flexing;
+        if (!flexing) continue;
+        const a = positions[i], b = positions[i + 1];
+        const direction = b.clone().sub(a);
+        line.position.copy(a).lerp(b, .5);
+        line.scale.y = direction.length();
+        line.quaternion.setFromUnitVectors(yAxis, direction.normalize());
+      }
+    }
+    for (const link of [...forces, bendingLoad, ...bendingReactions]) link(mid, mid);
     if (mode === 'traccion') {
       forces[0](top, top.clone().add(vec(0, len, 0)));
       forces[1](bottom, bottom.clone().add(vec(0, -len, 0)));
     } else if (mode === 'compresion') {
       forces[0](top.clone().add(vec(0, len, 0)), top);
       forces[1](bottom.clone().add(vec(0, -len, 0)), bottom);
-    } else if (mode === 'cizalla' || mode === 'flexion') {
-      const lower = mode === 'flexion' ? -1 : 1;
+    } else if (mode === 'cizalla') {
       forces[0](top.clone().add(vec(-len, 0, 0)), top);
-      forces[1](bottom.clone().add(vec(lower * len, 0, 0)), bottom);
-      if (mode === 'flexion') {
-        const displaced = mid.clone().add(vec(-.033 * load, 0, 0));
-        forces[2](displaced.clone().add(vec(len, 0, 0)), displaced);
+      forces[1](bottom.clone().add(vec(len, 0, 0)), bottom);
+    } else if (flexing) {
+      const loadedSide = loadPoint.clone().add(vec(bending(loadHeight, load), 0, 0));
+      bendingLoad(loadedSide.clone().add(vec(len, 0, 0)), loadedSide);
+      for (const [i, contact] of contacts.entries()) {
+        bendingReactions[i](contact, contact.clone().add(vec(len / 2, 0, 0)));
       }
     }
     return phase <= .5 ? 'Aumenta la carga · Deformación amplificada'
