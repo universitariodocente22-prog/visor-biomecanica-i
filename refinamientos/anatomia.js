@@ -7,7 +7,7 @@ import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2'
 import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=apoyo-1';
 import { makeInstruments } from './instrumentos.js?v=valoracion-1';
 import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=postura-1';
-import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-2';
+import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
 import { createMotion, createPlayback } from './movimiento.js?v=palancas-2';
@@ -26,6 +26,7 @@ const views = {
   'lateral-oblicua': [1.04, .12],
   'lateral-derecha': [-Math.PI / 2, .06],
   rodilla: [1.17, .11],
+  femoropatelar: [.65, .06],
   tobillo: [Math.PI, .08],
   torsion: [.55, .54],
   'palanca-craneo': [Math.PI / 2, .06],
@@ -285,7 +286,7 @@ export function createAnatomyViewer(host, showStructure) {
 
   function view(name) {
     const [yaw, pitch] = angleForView(name);
-    const height = {rodilla: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
+    const height = {rodilla: -.055, femoropatelar: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
     const detail = height !== undefined;
     const leverView = name.startsWith('palanca-');
     const radius = leverView ? Math.max(.86, .71 / camera.aspect)
