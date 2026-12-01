@@ -316,10 +316,45 @@ function spinalMotion(root) {
   };
 }
 
+function chainGuide(root) {
+  const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
+  const joints = [
+    ['thigh_r', 'Referencia de cadera'],
+    ['calf_r', 'Referencia de rodilla'],
+    ['foot_r', 'Referencia de tobillo'],
+  ].map(([bone, name]) => {
+    const marker = dot(root, gold, name, .018);
+    marker.material.depthTest = false;
+    marker.material.depthWrite = false;
+    marker.material.transparent = true;
+    marker.renderOrder = 6;
+    return {bone, marker};
+  });
+  const tibia = line(root, cyan, 'Orientación de la pierna', .004, true);
+  const thigh = line(root, cyan, 'Orientación del muslo', .004, true);
+  const floor = line(root, cyan, 'Superficie de apoyo', .004);
+  return mode => {
+    const closed = mode === 'cerrada';
+    const points = joints.map(({bone}) => point(bone));
+    const x = Math.min(...points.map(p => p.x)) - .02;
+    for (const p of points) p.x = x;
+    for (const [i, {marker}] of joints.entries()) {
+      marker.visible = closed || i === 1;
+      marker.position.copy(points[i]);
+    }
+    const [hip, knee, ankle] = points;
+    tibia(knee, ankle);
+    thigh(hip, closed ? knee : hip);
+    const ground = v(x, .010, -.23);
+    floor(ground, closed ? v(x, .010, .28) : ground);
+  };
+}
+
 export function posturalGuide(root, page) {
   if (page === 43 || page === 50) return supportBase(root, page);
   if (page === 51) return balanceStrategy(root);
   if (page === 88) return spinalMotion(root);
+  if (page === 72) return chainGuide(root);
   const host = new T.Group();
   root.add(host);
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));

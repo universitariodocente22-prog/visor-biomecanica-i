@@ -273,6 +273,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
   let load;
   let squatFootZ;
   let stanceHeelZ;
+  let closedToeZ;
   let recoveryStep;
   let seat;
   const controlled = ['abierta', 'cerrada', 'altura', 'base', 'tobillo', 'cadera', 'paso',
@@ -389,6 +390,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
       sample[19] = .35;
     } else if (mode === 'cerrada' || mode === 'altura') {
       const depth = mode === 'altura' ? .70 : 1;
+      if (mode === 'cerrada') sample[8] = sample[15] = .04 * amount;
       setLegs(.93 * amount * depth, -1.23 * amount * depth, .37 * amount * depth);
       sample[1] = .07 * amount;
       sample[4] -= .36 * amount;
@@ -410,6 +412,12 @@ export function createHumanMotion(mesh, clips, animated, page) {
 
     if (seat) seat.visible = mode === 'abierta';
     const inPlace = mode === 'tobillo' || mode === 'cadera';
+    const closed = mode === 'cerrada';
+    if (closed && closedToeZ === undefined) {
+      rig.pose(reference, false, 0, false, 0, settings);
+      readFeet();
+      closedToeZ = feet[1].toe.z;
+    }
     if (inPlace && stanceHeelZ === undefined) {
       rig.pose(reference, false, 0, false, 0, settings);
       readFeet();
@@ -421,11 +429,15 @@ export function createHumanMotion(mesh, clips, animated, page) {
     const height = groundLevel - Math.min(...accepted.map(foot => foot.y));
     const shift = inPlace ? stanceHeelZ - feet[1].heel.z : 0;
     rig.pose(sample, false, height, false, shift, settings);
-    if (inPlace) return {contacts: [true, true]};
     if (mode === 'abierta') {
       return {contacts: [false, true], stage: 'Extremo distal libre'};
     }
-    if (mode === 'cerrada') return {contacts: [true, true], stage: 'Apoyo de ambos pies'};
+    if (closed) {
+      const [right, left] = readFeet();
+      const correction = groundLevel - Math.min(right.y, left.y);
+      rig.pose(sample, false, height + correction, false, closedToeZ - feet[1].toe.z, settings);
+      return {contacts: [true, true], stage: 'Apoyo de ambos pies'};
+    }
     return {contacts: [true, true]};
   }
 
