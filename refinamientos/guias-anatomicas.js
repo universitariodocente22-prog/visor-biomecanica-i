@@ -238,7 +238,6 @@ function balanceStrategy(root) {
     return {
       tobillo: 'Tobillo · Inclina el cuerpo con ambos pies apoyados',
       cadera: 'Cadera · Tronco y miembros inferiores se inclinan en sentidos opuestos',
-      paso: 'Paso · Desplazamiento del pie hacia delante',
     }[mode];
   };
 }
