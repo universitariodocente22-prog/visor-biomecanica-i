@@ -110,3 +110,5 @@ En Paso, la figura 4 de la página 51 muestra un nuevo apoyo por delante del pie
 ## Brazos de momento en las palancas anatómicas
 
 La página 77 muestra cráneo, antepié y codo de perfil. Las líneas turquesa y ocre indican las distancias perpendiculares desde el apoyo hasta las líneas de acción de la fuerza muscular y de la resistencia. Los puntos de aplicación y trayectorias son esquemas bidimensionales sobre las mallas. La longitud de las flechas carece de escala de fuerza. [Palancas anatómicas, figura 5.19](https://cbspd.s3.ap-south-1.amazonaws.com/assets/documents/9789354667756S.pdf#page=50).
+
+En la página 77 la mano se aproxima al radio distal con una separación geométrica de representación. La elevación del talón usa la superficie plantar de la malla para mantener el apoyo a nivel del suelo. El pie se representa como segmento rígido. La separación radiocarpiana y el apoyo anterior del modelo son aproximaciones didácticas. [Articulación radiocarpiana](https://www.ncbi.nlm.nih.gov/sites/books/NBK539744/).
