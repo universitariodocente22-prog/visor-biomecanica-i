@@ -116,3 +116,7 @@ En la página 77 la mano se aproxima al radio distal con una separación geomét
 ## Curvaturas, vértebras y discos
 
 La página 60 traza las curvaturas desde los centros de los discos, con una separación visual anterior y lateral. El tramo sacro usa los extremos del modelo. Las páginas 83 y 85 muestran el nivel vertebral seleccionado y, donde corresponde, el disco que queda por debajo. Se identifican los 23 discos del atlas desde C2–C3 hasta L5–S1. El modelo deja la región coccígea sin una malla diferenciada. El trazado y las amplitudes del atlas son ilustrativos y carecen de calibración clínica. [Regiones y discos de la columna vertebral](https://openstax.org/books/anatomy-and-physiology-2e/pages/7-3-the-vertebral-column).
+
+## Movilidad de la columna por planos
+
+En la figura 3 de la página 88, la línea azul grisácea señala la orientación en reposo y la dorada muestra el desplazamiento del modelo. La flexión y extensión se comparan en el plano sagital, la inclinación lateral en el frontal y la rotación de hombros en el transversal. El ángulo se obtiene de referencias del personaje y se usa para comparar poses. La cifra carece de calibración clínica y no mide la movilidad de una vértebra. [Cinemática de la columna por planos](https://escholarship.org/content/qt39w6n1p3/qt39w6n1p3.pdf#page=17).
