@@ -120,3 +120,7 @@ La página 60 traza las curvaturas desde los centros de los discos, con una sepa
 ## Movilidad de la columna por planos
 
 En la figura 3 de la página 88, la línea azul grisácea señala la orientación en reposo y la dorada muestra el desplazamiento del modelo. La flexión y extensión se comparan en el plano sagital, la inclinación lateral en el frontal y la rotación de hombros en el transversal. El ángulo se obtiene de referencias del personaje y se usa para comparar poses. La cifra carece de calibración clínica y no mide la movilidad de una vértebra. [Cinemática de la columna por planos](https://escholarship.org/content/qt39w6n1p3/qt39w6n1p3.pdf#page=17).
+
+## Cadenas cinemáticas abierta y cerrada
+
+La figura 3 de la página 72 muestra la extensión de rodilla con el pie derecho libre y la semiflexión con apoyo bilateral. En el visor, la cadena abierta destaca la rodilla y el movimiento de la pierna. La cerrada muestra cadera, rodilla y tobillo con una referencia de suelo. El gesto ilustra la diferencia entre los apoyos. La animación carece de mediciones de fuerzas articulares. [Definición de cadena abierta y cerrada y ejercicios de ejemplo](https://pmc.ncbi.nlm.nih.gov/articles/PMC10801545/).
