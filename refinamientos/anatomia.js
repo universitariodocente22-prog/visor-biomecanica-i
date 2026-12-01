@@ -10,7 +10,7 @@ import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.j
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-2';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=flujo-1';
+import { createMotion, createPlayback } from './movimiento.js?v=palancas-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -28,6 +28,9 @@ const views = {
   rodilla: [1.17, .11],
   tobillo: [Math.PI, .08],
   torsion: [.55, .54],
+  'palanca-craneo': [Math.PI / 2, .06],
+  'palanca-pie': [Math.PI / 2, .06],
+  'palanca-codo': [-Math.PI / 2, .06],
   posterior: [Math.PI, .06],
   superior: [0, Math.PI * .45],
   oblicua: [Math.PI / 5, .24],
@@ -282,9 +285,12 @@ export function createAnatomyViewer(host, showStructure) {
 
   function view(name) {
     const [yaw, pitch] = angleForView(name);
-    const detail = ['rodilla', 'tobillo'].includes(name);
-    const radius = Math.max(detail ? .72 : 1.68, (detail ? .61 : 1.58) / camera.aspect);
-    controls.target.set(0, name === 'tobillo' ? -.38 : detail ? -.055 : 0, 0);
+    const height = {rodilla: -.055, tobillo: -.38, 'palanca-craneo': .44, 'palanca-pie': -.42, 'palanca-codo': .15}[name];
+    const detail = height !== undefined;
+    const leverView = name.startsWith('palanca-');
+    const radius = leverView ? Math.max(.86, .71 / camera.aspect)
+      : Math.max(detail ? .72 : 1.68, (detail ? .61 : 1.58) / camera.aspect);
+    controls.target.set(0, height ?? 0, 0);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
       Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(radius).add(controls.target);
     controls.update();

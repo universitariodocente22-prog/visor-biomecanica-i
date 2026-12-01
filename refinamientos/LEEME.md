@@ -106,3 +106,7 @@ En la página 99 las flechas muestran la dirección del aire en la tráquea y el
 La página 51 muestra los segmentos de perfil y marca la articulación de referencia. En ambas estrategias los pies conservan el apoyo. En Tobillo, tronco y piernas se inclinan conjuntamente. En Cadera, sus inclinaciones cambian en sentidos opuestos. Las amplitudes y las referencias de la figura se usan con fines didácticos. [Estrategias posturales ante perturbaciones](https://pubmed.ncbi.nlm.nih.gov/3734861/).
 
 En Paso, la figura 4 de la página 51 muestra un nuevo apoyo por delante del pie de sostén. El visor separa la preparación, el avance y el intervalo de apoyo ampliado. El regreso pone la figura en posición para repetir el ejemplo. La trayectoria y los tiempos son didácticos. El ciclo no incluye mediciones de carga ni una simulación de la transferencia dinámica de peso. [Respuestas de cambio de apoyo](https://pubmed.ncbi.nlm.nih.gov/12733454/).
+
+## Brazos de momento en las palancas anatómicas
+
+La página 77 muestra cráneo, antepié y codo de perfil. Las líneas turquesa y ocre indican las distancias perpendiculares desde el apoyo hasta las líneas de acción de la fuerza muscular y de la resistencia. Los puntos de aplicación y trayectorias son esquemas bidimensionales sobre las mallas. La longitud de las flechas carece de escala de fuerza. [Palancas anatómicas, figura 5.19](https://cbspd.s3.ap-south-1.amazonaws.com/assets/documents/9789354667756S.pdf#page=50).
