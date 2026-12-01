@@ -97,7 +97,7 @@ La página 15 muestra cada plano junto con el eje de referencia perpendicular. S
 
 ## Flexión y torsión del fémur
 
-La página 22 representa la flexión mediante una carga central y dos apoyos, y la torsión mediante un momento aplicado y un extremo distal fijo. Se conserva la geometría de reposo del fémur. En ambos esquemas la deformación se amplifica para observarla. Las flechas representan direcciones y las deformaciones carecen de escala clínica. [Tipos de carga mecánica en el tejido óseo](https://trepo.tuni.fi/bitstream/10024/152784/2/978-952-03-3166-5.pdf#page=37).
+La página 22 representa la flexión mediante una carga central, dos apoyos y dos reacciones del mismo tamaño. Los apoyos coinciden con vértices de la malla. Las líneas azul y coral identifican la cara cóncava comprimida y la cara convexa traccionada en el esquema de flexión. La torsión aplica un momento con el extremo distal fijo. Se conserva la geometría de reposo del fémur. En ambos esquemas la deformación se amplifica para observarla. Las flechas representan direcciones y las deformaciones carecen de escala clínica. [Tipos de carga mecánica en el tejido óseo](https://trepo.tuni.fi/bitstream/10024/152784/2/978-952-03-3166-5.pdf#page=37) · [Flexión en tres puntos y caras de tensión y compresión](https://www.med.upenn.edu/pcmd/biomechanics-3pt-4pt-bending).
 
 ## Centro de masa y base de sustentación
 

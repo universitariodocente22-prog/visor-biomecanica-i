@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createMotion } from './movimiento.js?v=referencias-gonio-1';
+import { createMotion } from './movimiento.js?v=flexion-1';
 
 const cyan = 0x63d4c2;
 const gold = 0xf5b768;
