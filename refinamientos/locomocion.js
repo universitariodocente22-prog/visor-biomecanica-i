@@ -272,6 +272,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
     ...[0, 0, 0, 0, 0, 0, .62]];
   let load;
   let squatFootZ;
+  let stanceHeelZ;
   let seat;
   const controlled = ['abierta', 'cerrada', 'altura', 'base', 'tobillo', 'cadera', 'paso',
     'flexion', 'extension', 'lateral', 'rotacion', 'sagital', 'frontal', 'transversal'];
@@ -325,8 +326,8 @@ export function createHumanMotion(mesh, clips, animated, page) {
       sample[1] = .11 * amount;
       sample[11] = sample[18] = .11 * amount;
     } else if (mode === 'cadera') {
-      sample[4] -= .38 * amount;
-      setLegs(.18 * amount, -.06 * amount, -.07 * amount);
+      sample[4] -= .62 * amount;
+      setLegs(.18 * amount, -.06 * amount, -.12 * amount);
     } else if (mode === 'paso') {
       sample[7] = .58 * amount;
       sample[10] = -.42 * Math.sin(Math.PI * amount);
@@ -341,11 +342,19 @@ export function createHumanMotion(mesh, clips, animated, page) {
     else if (mode === 'frontal') settings.abduction = 1.28 * amount;
 
     if (seat) seat.visible = mode === 'abierta';
+    const inPlace = mode === 'tobillo' || mode === 'cadera';
+    if (inPlace && stanceHeelZ === undefined) {
+      rig.pose(reference, false, 0, false, 0, settings);
+      readFeet();
+      stanceHeelZ = feet[1].heel.z;
+    }
     rig.pose(sample, false, 0, false, 0, settings);
     const soles = readFeet();
     const accepted = mode === 'abierta' || mode === 'paso' ? soles.slice(1) : soles;
     const height = groundLevel - Math.min(...accepted.map(foot => foot.y));
-    rig.pose(sample, false, height, false, 0, settings);
+    const shift = inPlace ? stanceHeelZ - feet[1].heel.z : 0;
+    rig.pose(sample, false, height, false, shift, settings);
+    if (inPlace) return {contacts: [true, true]};
     if (mode === 'abierta') {
       return {contacts: [false, true], stage: 'Extremo distal libre'};
     }
