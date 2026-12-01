@@ -4,7 +4,7 @@ import { OrbitControls } from './vendor/controls/OrbitControls.js';
 import { clone as cloneSkeleton } from './vendor/SkeletonUtils.js';
 import { createHumanMotion, groundLevel } from './locomocion.js?v=apoyo-1';
 import { finishAtlas, finishHuman } from './acabado-anatomico.js?v=movimiento-2';
-import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=apoyo-1';
+import { createBodyAtlas, mirrorGeometry } from './cuerpo-anatomico.js?v=vuelo-1';
 import { makeInstruments } from './instrumentos.js?v=referencias-gonio-1';
 import { footprintGuide, posturalGuide, spinalGuide } from './guias-anatomicas.js?v=postura-1';
 import { tissueDemo } from './tejidos-rodilla.js?v=rodilla-3';
@@ -133,7 +133,7 @@ export async function loadAnatomy(spec) {
     lastMode = mode;
     lastPhase = phase;
     const stage = movement(mode, phase);
-    atlas?.update(movement.supportWeights(), movement.load(), movement.setSupports, mode);
+    atlas?.update(movement.supportWeights(), movement.load(), movement.setSupports, mode, phase);
     return posture?.(mode, phase) ?? stage;
   } : staticGuide();
   function staticGuide() {

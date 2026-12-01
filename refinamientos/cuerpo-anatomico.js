@@ -3,6 +3,7 @@ import {
   Uint16BufferAttribute, Vector3,
 } from 'three';
 import { holdBarbell, placeBarbell, reachTwoJointChain } from './ajuste-postural.js?v=apoyo-1';
+import { gaitCycles } from './assets/ciclos-locomocion.js?v=detalle-1';
 
 const current = new Quaternion();
 const desired = new Vector3();
@@ -91,6 +92,16 @@ export function mirrorGeometry(geometry) {
   result.boundingBox = null;
   result.boundingSphere = null;
   return result;
+}
+
+function runningClearance(phase) {
+  const [[first], [second]] = gaitCycles.carrera.supports;
+  // Each stride has one stance interval per side. Fade clearance in and out at the measured events.
+  const t = phase % 1;
+  const [takeoff, landing] = t < second[0] ? [first[1], second[0]] : [second[1], 1 + first[0]];
+  if (t <= takeoff || t >= landing) return 0;
+  const progress = (t - takeoff) / (landing - takeoff);
+  return .008 * Math.sin(Math.PI * progress) ** 2;
 }
 
 export function createBodyAtlas(avatar, sources, ground) {
@@ -192,12 +203,12 @@ export function createBodyAtlas(avatar, sources, ground) {
   let layer = 'human';
   const pelvisBone = joints.get('pelvis').bone;
   const neutralFloor = -.069;
-  const walkingFloor = ground - atlas.position.y;
+  const localFloor = ground - atlas.position.y;
   const solePoint = new Vector3();
   const footprint = new Matrix4();
   const atlasInverse = new Matrix4();
   const ankleOrientation = new Quaternion();
-  const walkingContact = foot => {
+  const soleContact = foot => {
     // The foot skeleton mesh is rigidly bound to the ankle. Its lowest point
     // can move from the calcaneus to the forefoot as the ankle rotates.
     footprint.multiplyMatrices(atlasInverse.copy(atlas.matrixWorld).invert(), foot.bone.matrixWorld);
@@ -208,19 +219,20 @@ export function createBodyAtlas(avatar, sources, ground) {
     }
     return foot.point;
   };
-  const fitWalkingContact = support => {
+  const fitFootContact = (support, clearance) => {
+    const height = localFloor + clearance;
     const weights = support.map(value => Math.min(1, value * 2));
     const floorOffsets = feet.map((foot, i) =>
-      Math.min(0, walkingFloor - walkingContact(foot).y) * weights[i]);
+      Math.min(0, height - soleContact(foot).y) * weights[i]);
     // Bring the hips closer to a lower target before extending the legs.
     // This leaves room for the solver to reach without separating the joints.
     pelvisBone.position.y += Math.min(...floorOffsets);
     atlas.updateWorldMatrix(true, true);
     for (const [i, foot] of feet.entries()) {
       const {bone, calf, thigh} = foot;
-      const rise = walkingFloor - walkingContact(foot).y;
+      const rise = height - soleContact(foot).y;
       const adjustment = rise > 0 ? rise : rise * weights[i];
-      if (Math.abs(adjustment) < .0002) continue;
+      if (Math.abs(adjustment) < .0002 && clearance === 0) continue;
       const target = atlas.worldToLocal(bone.getWorldPosition(new Vector3()));
       target.y += adjustment;
       bone.getWorldQuaternion(ankleOrientation);
@@ -247,7 +259,7 @@ export function createBodyAtlas(avatar, sources, ground) {
         }
       }
     },
-    update(support = [1, 1], load, updateSupport, mode) {
+    update(support = [1, 1], load, updateSupport, mode, phase) {
       if (layer === 'human') return;
       avatar.updateWorldMatrix(true, true);
       avatar.worldToLocal(pelvis.getWorldPosition(root));
@@ -275,16 +287,16 @@ export function createBodyAtlas(avatar, sources, ground) {
       }
       if (total > 0) pelvisBone.position.y += sum / total;
       atlas.updateWorldMatrix(true, true);
-      const walking = mode === 'marcha' && feet.every(foot => foot.surface.length);
-      if (walking) fitWalkingContact(support);
+      const fitFeet = ['marcha', 'carrera'].includes(mode) && feet.every(foot => foot.surface.length);
+      if (fitFeet) fitFootContact(support, mode === 'carrera' ? runningClearance(phase) : 0);
       if (load) {
         const position = placeBarbell(avatar, load, arms.map(chain => chain[0]));
         holdBarbell(avatar, arms, position);
       }
       for (const foot of feet) {
         const {bone, toe, heel, point} = foot;
-        if (walking) {
-          avatar.worldToLocal(atlas.localToWorld(walkingContact(foot)));
+        if (fitFeet) {
+          avatar.worldToLocal(atlas.localToWorld(soleContact(foot)));
         } else {
           const back = avatar.worldToLocal(bone.localToWorld(desired.copy(heel)));
           avatar.worldToLocal(bone.localToWorld(point.copy(toe)));
