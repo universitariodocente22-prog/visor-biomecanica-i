@@ -272,6 +272,29 @@ function balanceStrategy(root) {
   };
 }
 
+export function gaitGirdles(root) {
+  const axes = [
+    {joints: ['upperarm_r', 'upperarm_l'], draw: line(root, gold, 'Eje de los hombros', .009, true)},
+    {joints: ['thigh_r', 'thigh_l'], draw: line(root, cyan, 'Eje de la pelvis', .009, true)},
+  ];
+  return visible => {
+    const degrees = axes.map(({joints, draw}) => {
+      const [right, left] = joints.map(name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v())));
+      if (!visible) {
+        draw(right, right);
+        return '';
+      }
+      const change = left.clone().sub(right);
+      const bearing = T.MathUtils.radToDeg(Math.atan2(change.z, change.x));
+      left.y = right.y = (left.y + right.y) / 2;
+      draw(right, left);
+      const rounded = Math.round(bearing);
+      return Math.abs(rounded) + '°' + (rounded === 0 ? '' : rounded > 0 ? ' izq. delante' : ' der. delante');
+    });
+    return visible ? 'Hombros: ' + degrees[0] + ' · Pelvis: ' + degrees[1] : undefined;
+  };
+}
+
 function spinalMotion(root) {
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
   const shoulders = () => [point('upperarm_r'), point('upperarm_l')];

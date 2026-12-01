@@ -27,6 +27,7 @@
     ['lumbar','Lordosis lumbar','Observa la convexidad hacia anterior de la región lumbar.','lateral'],
     ['sacra','Cifosis sacra','Sigue la curvatura del sacro desde la vista lateral.','lateral'],
   ];
+  const girdles = 'Ocre: eje entre hombros. Turquesa: eje entre caderas. Desde arriba, compara qué lado se adelanta en cada instante. Los ángulos corresponden al modelo.';
   const byPage = {
     9: [walkingForces],
     15: [['sagital','Plano sagital','El eje mediolateral atraviesa de lado a lado y es perpendicular al plano sagital. Observa la flexión de hombro.','oblicua'],
@@ -97,6 +98,9 @@
         {phase: .425, label: 'Ver el vuelo del trote'}],
       ['carrera','Carrera','Durante el vuelo se separan del suelo ambos pies. Observa la flexión de cadera y rodilla de la pierna que avanza.','lateral-derecha',
         {phase: .93, label: 'Ver fase de vuelo de la guía'}],
+      ['marcha-cinturas','Marcha · Cinturas',girdles,'cinturas'],
+      ['trote-cinturas','Trote · Cinturas',girdles,'cinturas'],
+      ['carrera-cinturas','Carrera · Cinturas',girdles,'cinturas'],
     ],
     108: [['marcha','Marcha desde arriba','Junto al modelo, las huellas muestran un ejemplo sin escala. Ocre: longitud de paso. Violeta: longitud de zancada. Verde: ancho de paso. Toca cada línea para ver su definición.','superior']],
     116: [squat],

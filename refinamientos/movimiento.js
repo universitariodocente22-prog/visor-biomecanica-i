@@ -1036,7 +1036,7 @@ export function createPlayback(model) {
     tick(time) {
       if (playing && mode) {
         if (previous !== undefined) {
-          const period = {carrera: 2050, trote: 2450, marcha: 2950}[mode] ?? 4700;
+          const period = {carrera: 2050, trote: 2450, marcha: 2950}[mode.replace(/-cinturas$/, '')] ?? 4700;
           phase = (phase + Math.min(70, time - previous) / period) % 1;
           render();
         }
