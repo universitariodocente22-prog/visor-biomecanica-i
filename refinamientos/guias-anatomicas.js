@@ -89,14 +89,23 @@ export function footprintGuide(root) {
 }
 
 export function spinalGuide(root, page) {
-  const parts = root.children;
+  const parts = root.children.slice();
+  const discs = parts.filter(mesh => mesh.userData.role === 'disc')
+    .sort((a, b) => Number(a.userData.label.split(' ').at(-1)) - Number(b.userData.label.split(' ').at(-1)));
+  const curveDiscs = {cervical: discs.slice(0, 6), toracica: discs.slice(6, 18), lumbar: discs.slice(18)};
   const items = regions.map(([id, regex, color, name]) => {
-    const bones = parts.filter(p => regex.test(p.userData.label || ''));
-    const centers = bones.map(p => new T.Box3().setFromObject(p).getCenter(v()))
-      .sort((a,b) => b.y - a.y);
+    const bones = parts.filter(p => regex.test(p.userData.label || ''))
+      .map(mesh => ({mesh, box: new T.Box3().setFromObject(mesh)}))
+      .sort((a, b) => b.box.getCenter(v()).y - a.box.getCenter(v()).y);
+    const guideDiscs = page === 60 ? curveDiscs[id] : null;
+    const centers = guideDiscs?.length
+      ? guideDiscs.map(mesh => new T.Box3().setFromObject(mesh).getCenter(v()))
+      : bones.map(({box}) => box.getCenter(v()));
+    if (guideDiscs?.length) for (const center of centers) center.z += .023;
     const links = centers.slice(1).map(() => line(root, color, name, .0021));
-    const samples = centers.map(() => dot(root, color, name, .0045));
-    const highlight = bones.map(bone => {
+    const names = bones.map(({mesh}) => mesh.userData.label.replace(/([CTL]) (\d+)$/, '$1$2'));
+    const samples = centers.map((_, i) => dot(root, color, guideDiscs?.length ? name : names[i], .0045));
+    const highlight = bones.map(({mesh: bone}) => {
       const material = bone.material.clone();
       material.onBeforeCompile = bone.material.onBeforeCompile;
       material.customProgramCacheKey = bone.material.customProgramCacheKey;
@@ -105,17 +114,30 @@ export function spinalGuide(root, page) {
       bone.userData.ownedMaterial = true;
       return material;
     });
-    const bounds = bones.reduce((box, bone) => box.union(new T.Box3().setFromObject(bone)), new T.Box3());
+    const bounds = bones.reduce((box, bone) => box.union(bone.box), new T.Box3());
     const x = bounds.max.x + .009;
     for (const center of centers) center.x = x;
     if (id === 'sacra' && centers.length === 1) {
-      centers[0] = v(x, bounds.max.y - .012, bounds.min.z + .012);
-      centers.push(v(x, bounds.min.y + .006, bounds.max.z - .015));
+      centers[0] = v(x, bounds.max.y - .012, page === 60 ? bounds.max.z + .012 : bounds.getCenter(v()).z);
+      centers.push(v(x, bounds.min.y + .006, bounds.min.z + .015));
       links.push(line(root, color, name, .0021));
-      samples.push(dot(root, color, name, .0045));
+      names.push('Extremo inferior del modelo sacro');
+      samples.push(dot(root, color, names.at(-1), .0045));
     }
-    return {id, name, color, centers, links, samples, highlight};
+    return {id, name, color, centers, names, links, samples, highlight};
   });
+  const levels = items.slice(0, 3).flatMap(item =>
+    item.names.map(name => name.split(' ').at(-1)));
+  const discByUpper = new Map();
+  // This atlas has C2–C3 through L5–S1, with no C1–C2 disc.
+  if (levels.length === 24 && discs.length === 23) {
+    for (const [index, disc] of discs.entries()) {
+      const above = levels[index + 1];
+      const below = levels[index + 2] ?? 'S1';
+      disc.userData.label = 'Disco intervertebral ' + above + '–' + below;
+      discByUpper.set(above, disc.userData.label);
+    }
+  }
   const curvature = {
     cervical: 'Lordosis cervical · Convexidad anterior',
     toracica: 'Cifosis torácica · Convexidad posterior',
@@ -123,12 +145,17 @@ export function spinalGuide(root, page) {
     sacra: 'Cifosis sacra · Convexidad posterior',
   };
   return (mode, phase) => {
+    let current;
     for (const item of items) {
       const active = item.id === mode;
       const count = item.centers.length - 1;
-      const progress = active ? T.MathUtils.lerp(.08, 1, smooth(phase)) * count : 0;
-      for (const material of item.highlight) {
-        material.emissiveIntensity = active ? .10 + .18 * smooth(phase) : 0;
+      const progress = !active ? 0 : page === 60
+        ? T.MathUtils.lerp(.08, 1, smooth(phase)) * count
+        : Math.min(count, phase * (count + 1));
+      const index = Math.min(count, Math.floor(phase * (count + 1)));
+      if (active) current = item.names[index];
+      for (const [i, material] of item.highlight.entries()) {
+        material.emissiveIntensity = active ? (i === index ? .34 : .10) : 0;
         material.color.setHex(active ? item.color : 0xffffff);
       }
       for (const [index, point] of item.centers.entries()) {
@@ -142,7 +169,9 @@ export function spinalGuide(root, page) {
       }
     }
     const item = items.find(x => x.id === mode);
-    return page === 60 ? curvature[mode] : item?.name;
+    if (page === 60) return curvature[mode];
+    const disc = current && discByUpper.get(current.split(' ').at(-1));
+    return disc ? current + ' · ' + disc : current ?? item?.name;
   };
 }
 
