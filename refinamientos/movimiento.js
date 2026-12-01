@@ -631,6 +631,45 @@ function leverArm(root, color, label) {
   };
 }
 
+function verticesInRoot(root, mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const positions = mesh.geometry.attributes.position;
+  return Array.from({length: positions.count}, (_, index) =>
+    root.worldToLocal(mesh.localToWorld(new T.Vector3().fromBufferAttribute(positions, index))));
+}
+
+function wristFit(root, forearm, hand) {
+  const radiusSide = forearm.userData.side;
+  const forearmVertices = verticesInRoot(root, forearm);
+  const handVertices = verticesInRoot(root, hand);
+  const armBounds = new T.Box3().setFromPoints(forearmVertices);
+  const handBounds = new T.Box3().setFromPoints(handVertices);
+  const wristLimit = armBounds.min.y + armBounds.getSize(new T.Vector3()).y * .13;
+  const radiusLimit = armBounds.getCenter(new T.Vector3()).x;
+  const carpalLimit = handBounds.max.y - handBounds.getSize(new T.Vector3()).y * .26;
+  let closest = Infinity;
+  const shift = new T.Vector3();
+  for (const radial of forearmVertices.filter(v => v.y < wristLimit && (v.x - radiusLimit) * radiusSide > 0)) {
+    for (const carpal of handVertices.filter(v => v.y > carpalLimit)) {
+      const distance = radial.distanceToSquared(carpal);
+      if (distance >= closest) continue;
+      closest = distance;
+      shift.subVectors(radial, carpal);
+    }
+  }
+  const length = shift.length();
+  const clearance = .004;
+  if (length > clearance) hand.position.addScaledVector(shift, 1 - clearance / length);
+}
+
+function forefootContact(root, leg) {
+  const points = verticesInRoot(root, leg.foot);
+  const box = new T.Box3().setFromPoints(points);
+  const front = points.filter(point => point.z > box.min.z + .65 * (box.max.z - box.min.z));
+  const support = front.reduce((lowest, point) => point.y < lowest.y ? point : lowest);
+  return {points, support, ground: box.min.y};
+}
+
 function skeleton(root, meshes, spec) {
   const by = (role, side) => meshes.find(o => o.userData.role === role && (side == null || side === o.userData.side));
   const legs = [-1, 1].map(side => {
@@ -667,6 +706,17 @@ function skeleton(root, meshes, spec) {
     a.upper = joint(trunk, a.shoulder, [a.arm]);
     a.lower = joint(a.upper, a.elbow, [a.forearm,a.hand]);
   }
+  let stance;
+  let floor;
+  if (spec.page === 77) {
+    for (const arm of arms) wristFit(root, arm.forearm, arm.hand);
+    stance = forefootContact(root, legs[0]);
+    floor = new T.Mesh(new T.BoxGeometry(.36, .003, .31),
+      new T.MeshBasicMaterial({color: 0x459c91, transparent: true, opacity: .54, depthWrite: false}));
+    floor.position.set(0, stance.ground - .0015, stance.support.z - .07);
+    floor.userData = {label: 'Superficie de apoyo del antepié', ownedGeometry: true, ownedMaterial: true};
+    root.add(floor);
+  }
   const forcePage = [9,66].includes(spec.page);
   const weight = forcePage ? arrow(root, 0xf1a26c, 'Peso corporal') : null;
   const reactions = forcePage ? legs.map(() => arrow(root, 0x64d7c7, 'Reacción del suelo')) : [];
@@ -685,6 +735,7 @@ function skeleton(root, meshes, spec) {
   }
   return (mode, phase) => {
     const amount = rise(phase);
+    if (floor) floor.visible = mode === 'segundo';
     body.position.set(0, 0, 0);
     body.rotation.set(0, 0, 0);
     trunk.rotation.set(0, 0, 0);
@@ -762,10 +813,16 @@ function skeleton(root, meshes, spec) {
     } else if (mode === 'primero') {
       headRig.rotation.x = .24 * amount;
     } else if (mode === 'segundo') {
-      const toeZ = Math.max(...legs.map(l=>l.toe.z)) + .084;
-      for (const l of legs) l.support.rotation.x = .46 * amount;
-      body.position.y = (toeZ - legs[0].ankle.z) * Math.sin(.46 * amount);
-      body.position.z = .021 * amount;
+      const angle = .46 * amount;
+      for (const leg of legs) leg.support.rotation.x = angle;
+      const ankle = legs[0].ankle;
+      const sine = Math.sin(angle);
+      const cosine = Math.cos(angle);
+      const soleHeight = point => ankle.y + (point.y - ankle.y) * cosine - (point.z - ankle.z) * sine;
+      const lowest = stance.points.reduce((y, point) => Math.min(y, soleHeight(point)), Infinity);
+      body.position.y = stance.ground - lowest;
+      body.position.z = stance.support.z - ankle.z
+        - (stance.support.y - ankle.y) * sine - (stance.support.z - ankle.z) * cosine;
     } else if (mode === 'tercero') {
       arms[0].lower.rotation.x = -1.38 * amount;
     }
@@ -781,9 +838,9 @@ function skeleton(root, meshes, spec) {
         weightAt = axis.clone().add(vec(0, .13, .080));
         description = 'Primer género · El eje queda entre fuerza y resistencia';
       } else if (mode === 'segundo') {
-        axis = legs[0].toe.clone().add(vec(0, 0, .064));
-        force = legs[0].ankle.clone().add(vec(0, .025 + body.position.y, -.042));
-        weightAt = legs[0].ankle.clone().add(vec(0, .15 + body.position.y, .017));
+        axis = vec(stance.support.x, stance.ground, stance.support.z);
+        force = legs[0].ankle.clone().add(body.position).add(vec(0, .025, -.042));
+        weightAt = legs[0].ankle.clone().add(body.position).add(vec(0, .15, .017));
         description = 'Segundo género · La resistencia queda entre eje y fuerza';
       } else {
         const arm = arms[0];
