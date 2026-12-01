@@ -237,6 +237,13 @@ export function createHumanMotion(mesh, clips, animated, page) {
   const ground = new Group();
   ground.visible = animated;
   mesh.add(ground);
+  if (page === 104) {
+    const surface = new Mesh(new BoxGeometry(.018, .005, 1.18),
+      new MeshBasicMaterial({color: 0x7897ac}));
+    surface.position.set(0, groundLevel, .02);
+    surface.userData = {label: 'Nivel de referencia del suelo', ownedGeometry: true, ownedMaterial: true};
+    ground.add(surface);
+  }
   const feet = ['r', 'l'].map((side, index) => {
     const pad = new Mesh(new CircleGeometry(.046, 24), new MeshBasicMaterial({
       color: index ? 0x62d5c8 : 0xf2ad6e, side: DoubleSide,

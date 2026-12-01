@@ -57,6 +57,8 @@ Los cinco lóbulos pulmonares proceden de [Z-Anatomy / Lluís Vinent Juanico y c
 
 La marcha usa un ciclo de la cinemática de referencia [Gait2392](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Gait2392_Simbody) de OpenSim, y la carrera usa un ciclo de [Hamner, Seth y Delp](https://github.com/opensim-org/opensim-models/tree/master/Pipelines/Hamner). Los intervalos de apoyo se obtuvieron de las señales de fuerza vertical de los ensayos (umbral de 20 N). Los ángulos se remuestrearon y adaptaron al personaje para mostrar los gestos en el sitio, en bucle y a velocidad de estudio. El braceo en marcha y el ciclo de trote son ilustrativos. Los marcadores señalan contacto cualitativo y no indican magnitud de carga.
 
+La ilustración de apertura de la Unidad IX (página 104) compara el doble apoyo de la marcha con el vuelo de la carrera. Los botones de la escena pausan un instante representativo de cada ciclo y recuperan el perfil de la guía. La línea inferior muestra el nivel de referencia del suelo. Los marcadores indican el estado de contacto según los ciclos. Al adaptar las poses al atlas, el doble apoyo aún presenta una diferencia visible de altura entre talón y antepié. Las poses y su duración son ilustrativas.
+
 ## Escenas con detalle anatómico
 
 El modo sin cámara usa iluminación de estudio y relieve de superficie para distinguir hueso, cartílago, músculos y lóbulos pulmonares. El relieve y los tonos son una interpretación visual aplicada a las mallas del atlas. La figura vestida incorpora el mapa de piel original de MakeHuman a 2048 × 2048, [publicado como CC0 en el paquete de activos del sistema](https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).

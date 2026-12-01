@@ -1,6 +1,6 @@
 --- visor.js
 +++ visor.js
-@@ -15,6 +15,8 @@
+@@ -15,11 +15,14 @@
    const overlayToggle = get('overlay-toggle');
    const views = get('views');
    const movement = get('movement');
@@ -9,7 +9,13 @@
    const motionMode = get('movement-mode');
    const motionPlay = get('movement-play');
    const motionPhase = get('movement-phase');
-@@ -137,6 +139,7 @@
+   const motionNote = get('movement-note');
+   const motionStage = get('movement-stage');
++  const motionGuidePose = get('movement-guide-pose');
+   const toggle = get('toggle');
+   const unit = get('unit');
+   const figure = get('figure');
+@@ -137,6 +140,7 @@
      anatomyToggle.hidden = mode !== 'estudio' || !item.anatomy;
      get('anatomy-source').hidden = !item.anatomy || item.anatomy.file === 'persona';
      get('human-source').hidden = item.anatomy?.file !== 'persona';
@@ -17,10 +23,23 @@
      get('previous').disabled = index === 0;
      get('next').disabled = index === figures.length - 1;
      drawPoints();
-@@ -169,23 +172,40 @@
+@@ -161,31 +165,54 @@
+     motionPlay.textContent = value ? 'Pausar' : 'Reproducir';
+   }
+
++  const currentMovement = () => selected.anatomy.motion.find(item => item.id === motionMode.value);
++
+   function changeMotion() {
+-    const option = selected.anatomy.motion.find(item => item.id === motionMode.value);
++    const option = currentMovement();
++    motionGuidePose.hidden = !option.guidePose;
++    motionGuidePose.textContent = option.guidePose?.label ?? '';
+     motionNote.textContent = option.guide;
+     motion.setMode(option.id);
+     if (camera.hidden) viewer?.view(option.view);
      else scanner?.setView(option.view);
    }
- 
+
 +  tissueLayer.addEventListener('change', () => {
 +    if (camera.hidden) viewer?.setLayer(tissueLayer.value);
 +    else scanner?.setLayer(tissueLayer.value);
@@ -50,10 +69,13 @@
 -    motionStage.hidden = !respiration && !gait;
 +    motionStage.hidden = true;
      let previous = -1;
++    let previousContact;
      motion.listen((phase, contact) => {
        const value = Math.round(phase * 100);
-       if (value === previous) return;
+-      if (value === previous) return;
++      if (value === previous && contact === previousContact) return;
        previous = value;
++      previousContact = contact;
        motionPhase.value = value;
 -      if (respiration || (gait && contact)) {
 -        const stage = gait ? contact : phase < .5 ? 'Inspiración' : 'Espiración';
@@ -63,12 +85,27 @@
          if (motionStage.textContent !== stage) motionStage.textContent = stage;
          motionPhase.setAttribute('aria-valuetext', stage + ' · ' + value + ' % del ciclo');
        } else {
-@@ -217,11 +237,14 @@
+@@ -197,6 +224,14 @@
+   }
+
+   motionMode.addEventListener('change', changeMotion);
++  motionGuidePose.addEventListener('click', () => {
++    const option = currentMovement();
++    if (!motion || !option.guidePose) return;
++    setPlaying(false);
++    motion.seek(option.guidePose.phase);
++    if (camera.hidden) viewer?.view(option.view);
++    else scanner?.setView(option.view);
++  });
+   motionPlay.addEventListener('click', () => setPlaying(!playing));
+   motionPhase.addEventListener('input', () => {
+     setPlaying(false);
+@@ -217,11 +252,14 @@
      anatomyToggle.disabled = true;
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=postura-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=locomocion-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -80,7 +117,8 @@
        study.hidden = true;
        anatomy.hidden = false;
        views.hidden = false;
-@@ -252,6 +275,9 @@
+@@ -251,8 +289,11 @@
+
    for (const button of views.querySelectorAll('button')) {
      button.addEventListener('click', () => {
 -      if (camera.hidden) viewer?.view(button.dataset.view);
@@ -92,12 +130,13 @@
 +      else scanner?.setView(view);
      });
    }
-@@ -299,7 +325,7 @@
+
+@@ -299,7 +340,7 @@
      clearScan('Preparando el reconocimiento de ilustraciones…');
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=postura-1'),
++        import('./camara.js?v=locomocion-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

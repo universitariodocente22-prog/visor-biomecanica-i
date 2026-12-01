@@ -1,6 +1,5 @@
 (() => {
   const normal = ['normal', 'Respiración tranquila', 'El diafragma desciende y la caja torácica se expande en la inspiración. En la espiración tranquila vuelven hacia la posición de reposo.', 'oblicua'];
-  const gait = ['marcha', 'Marcha', 'Distingue el contacto inicial, el apoyo y el balanceo. En la marcha hay dos periodos de doble apoyo por ciclo.', 'lateral'];
   const walkingForces = ['marcha', 'Marcha', 'Ocre: peso. Verde: componente vertical de la reacción del suelo en cada apoyo. Azul: dirección de avance. Las flechas indican dirección, sin escala de magnitud.', 'lateral-derecha'];
   const flexion = ['flexion-codo', 'Flexión y extensión', 'Compara el brazo fijo alineado con el húmero y el brazo móvil que acompaña el antebrazo.', 'lateral-derecha'];
   const squat = ['sentadilla', 'Descenso y ascenso', 'Observa la flexión de cadera, rodilla y tobillo y la dirección de la carga sobre la barra. El apoyo se mantiene durante todo el ciclo.', 'lateral-oblicua'];
@@ -83,13 +82,19 @@
       ['combinado','Movimientos combinados','La caja torácica aumenta sus diámetros anteroposterior y transversal durante la inspiración.','oblicua'],
       ['bomba','Asa de bomba','Las costillas superiores y el esternón ascienden y avanzan. Obsérvalo de perfil.','lateral'],
       ['balde','Asa de balde','Las porciones laterales de las costillas inferiores ascienden y se separan. Obsérvalo de frente.','frontal']],
-    104: [gait, ['trote','Trote','Observa la oscilación de los brazos y la transición entre apoyo y vuelo.','lateral'], ['carrera','Carrera','Se alternan el apoyo de una pierna y el vuelo, cuando los dos pies están en el aire.','lateral']],
+    104: [
+      ['marcha','Marcha','El talón delantero y el antepié posterior coinciden en el suelo durante el doble apoyo.','lateral-derecha',
+        {phase: 0, label: 'Ver doble apoyo de la guía'}],
+      ['trote','Trote','Compara el braceo contralateral y busca los intervalos de vuelo entre apoyos.','lateral-derecha'],
+      ['carrera','Carrera','Durante el vuelo se separan del suelo ambos pies. Observa la flexión de cadera y rodilla de la pierna que avanza.','lateral-derecha',
+        {phase: .93, label: 'Ver fase de vuelo de la guía'}],
+    ],
     108: [['marcha','Marcha desde arriba','Junto al modelo, las huellas muestran un ejemplo sin escala. Ocre: longitud de paso. Violeta: longitud de zancada. Verde: ancho de paso. Toca cada línea para ver su definición.','superior']],
     116: [squat],
   };
   for (const figure of window.biomecanicaCatalog.figures) {
     if (!byPage[figure.page]) continue;
-    figure.anatomy.motion = byPage[figure.page].map(([id,label,guide,view]) => ({id,label,guide,view}));
+    figure.anatomy.motion = byPage[figure.page].map(([id,label,guide,view,guidePose]) => ({id,label,guide,view,guidePose}));
     figure.anatomy.page = figure.page;
     if ([9, 15, 43, 47, 50, 51, 54, 66, 72, 88, 104, 108, 116].includes(figure.page)) {
       figure.anatomy.fullBody = true;
