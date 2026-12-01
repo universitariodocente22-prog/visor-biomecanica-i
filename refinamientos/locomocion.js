@@ -273,6 +273,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
   let load;
   let squatFootZ;
   let stanceHeelZ;
+  let recoveryStep;
   let seat;
   const controlled = ['abierta', 'cerrada', 'altura', 'base', 'tobillo', 'cadera', 'paso',
     'flexion', 'extension', 'lateral', 'rotacion', 'sagital', 'frontal', 'transversal'];
@@ -295,7 +296,79 @@ export function createHumanMotion(mesh, clips, animated, page) {
     return furniture;
   }
 
+  function buildRecoveryStep() {
+    const settings = {lean: 0};
+    rig.pose(reference, false, 0, false, 0, settings);
+    const neutral = readFeet().map(p => p.clone());
+    // Solve sampled sagittal poses once. Playback only interpolates the joint angles.
+    const samples = [reference.slice()];
+    const delta = .0005;
+    const evaluate = sample => {
+      sample[11] = sample[1] - sample[7] - sample[10];
+      rig.pose(sample, false, 0, false, 0, settings);
+      const [lead, stance] = readFeet();
+      return lead.clone().sub(stance);
+    };
+    for (let i = 1; i <= 32; i++) {
+      const progress = i / 32;
+      const sample = reference.slice();
+      sample[1] = .08 * progress;
+      sample[4] -= .17 * progress;
+      sample[14] = .22 * progress;
+      sample[17] = -.66 * progress;
+      sample[18] = sample[1] - sample[14] - sample[17];
+      sample[19] = .43 * progress;
+      sample[12] = -.25 * progress;
+      const previous = samples.at(-1);
+      sample[7] = previous[7] + .012;
+      sample[10] = Math.min(-.05, previous[10]);
+      const target = neutral[0].clone().sub(neutral[1]).add(new Vector3(
+        0, .083 * Math.sin(Math.PI * progress), .285 * progress));
+      for (let iteration = 0; iteration < 9; iteration++) {
+        const at = evaluate(sample);
+        const error = target.clone().sub(at);
+        if (Math.hypot(error.y, error.z) < .0005) break;
+        sample[7] += delta;
+        const hip = evaluate(sample).sub(at).divideScalar(delta);
+        sample[7] -= delta;
+        sample[10] += delta;
+        const knee = evaluate(sample).sub(at).divideScalar(delta);
+        sample[10] -= delta;
+        // Solve the two-dimensional foot error from the hip and knee derivatives.
+        const determinant = hip.y * knee.z - hip.z * knee.y;
+        if (Math.abs(determinant) < 1e-5) break;
+        sample[7] += MathUtils.clamp((error.y * knee.z - error.z * knee.y) / determinant, -.2, .2);
+        sample[10] = MathUtils.clamp(sample[10] +
+          MathUtils.clamp((hip.y * error.z - hip.z * error.y) / determinant, -.2, .2), -1.55, 0);
+      }
+      evaluate(sample);
+      samples.push(sample);
+    }
+    return {samples, stance: neutral[1], settings};
+  }
+
+  function recoveryPose(phase) {
+    recoveryStep ??= buildRecoveryStep();
+    const {samples, stance, settings} = recoveryStep;
+    const progress = MathUtils.smoothstep(phase, .12, .50) * (1 - MathUtils.smoothstep(phase, .72, .96));
+    const index = progress * (samples.length - 1);
+    const low = Math.floor(index);
+    const sample = samples[low].map((value, j) =>
+      MathUtils.lerp(value, (samples[low + 1] ?? samples[low])[j], index - low));
+    rig.pose(sample, false, 0, false, 0, settings);
+    const [, support] = readFeet();
+    rig.pose(sample, false, groundLevel - support.y, false, stance.z - support.z, settings);
+    const [lead] = readFeet();
+    const contact = lead.y <= groundLevel + .005;
+    const stage = phase <= .12 ? 'Preparación · Apoyo bilateral'
+      : phase < .50 ? 'Paso hacia delante · Descarga y avance del pie'
+      : phase <= .72 ? 'Nuevo apoyo · Base de sustentación ampliada'
+      : 'Retorno del ejemplo didáctico';
+    return {contacts: [contact, true], stage};
+  }
+
   function posturalPose(mode, phase) {
+    if (mode === 'paso') return recoveryPose(phase);
     const amount = .5 - .5 * Math.cos(phase * 2 * Math.PI);
     const sample = reference.slice();
     const settings = {lean: 0};
@@ -328,12 +401,6 @@ export function createHumanMotion(mesh, clips, animated, page) {
     } else if (mode === 'cadera') {
       sample[4] -= .62 * amount;
       setLegs(.18 * amount, -.06 * amount, -.12 * amount);
-    } else if (mode === 'paso') {
-      sample[7] = .58 * amount;
-      sample[10] = -.42 * Math.sin(Math.PI * amount);
-      sample[11] = .25 * amount;
-      sample[19] = .37 * amount;
-      sample[12] = -.24 * amount;
     } else if (mode === 'flexion') sample[4] -= .83 * amount;
     else if (mode === 'extension') sample[4] += .42 * amount;
     else if (mode === 'lateral') sample[5] = -.43 * amount;
@@ -350,7 +417,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
     }
     rig.pose(sample, false, 0, false, 0, settings);
     const soles = readFeet();
-    const accepted = mode === 'abierta' || mode === 'paso' ? soles.slice(1) : soles;
+    const accepted = mode === 'abierta' ? soles.slice(1) : soles;
     const height = groundLevel - Math.min(...accepted.map(foot => foot.y));
     const shift = inPlace ? stanceHeelZ - feet[1].heel.z : 0;
     rig.pose(sample, false, height, false, shift, settings);
@@ -359,7 +426,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
       return {contacts: [false, true], stage: 'Extremo distal libre'};
     }
     if (mode === 'cerrada') return {contacts: [true, true], stage: 'Apoyo de ambos pies'};
-    return {contacts: mode === 'paso' && amount < .93 ? [false, true] : [true, true]};
+    return {contacts: [true, true]};
   }
 
   function addLoad() {
