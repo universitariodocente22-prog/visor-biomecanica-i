@@ -5,7 +5,7 @@ import {
 import { barbellWeightLength, holdBarbell, placeBarbell } from './ajuste-postural.js?v=sentadilla-1';
 import { gaitCycles } from './assets/ciclos-locomocion.js?v=detalle-1';
 
-const groundLevel = .008;
+export const groundLevel = .008;
 const point = new Vector3();
 
 function forceMarker(parent, label, color, length, down = false, overlay = false) {
@@ -238,9 +238,9 @@ export function createHumanMotion(mesh, clips, animated, page) {
   ground.visible = animated;
   mesh.add(ground);
   if (page === 104) {
-    const surface = new Mesh(new BoxGeometry(.018, .005, 1.18),
-      new MeshBasicMaterial({color: 0x7897ac}));
-    surface.position.set(0, groundLevel, .02);
+    const surface = new Mesh(new BoxGeometry(.42, .005, 1.18),
+      new MeshBasicMaterial({color: 0x365467}));
+    surface.position.set(0, groundLevel - .0025, .02);
     surface.userData = {label: 'Nivel de referencia del suelo', ownedGeometry: true, ownedMaterial: true};
     ground.add(surface);
   }

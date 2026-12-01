@@ -13,24 +13,24 @@ function aimChild(bone, child, target) {
   bone.updateWorldMatrix(false, true);
 }
 
-export function reachWrist(shoulder, elbow, wrist, target, elbowGuide) {
-  const origin = shoulder.getWorldPosition(new Vector3());
-  const elbowCurrent = elbow.getWorldPosition(new Vector3());
-  const wristCurrent = wrist.getWorldPosition(new Vector3());
-  const upperLength = origin.distanceTo(elbowCurrent);
-  const forearmLength = elbowCurrent.distanceTo(wristCurrent);
+export function reachTwoJointChain(start, middle, end, target, bendGuide) {
+  const origin = start.getWorldPosition(new Vector3());
+  const middleCurrent = middle.getWorldPosition(new Vector3());
+  const endCurrent = end.getWorldPosition(new Vector3());
+  const firstLength = origin.distanceTo(middleCurrent);
+  const secondLength = middleCurrent.distanceTo(endCurrent);
   const axis = target.clone().sub(origin);
-  const gap = MathUtils.clamp(axis.length(), Math.abs(upperLength - forearmLength) + .001,
-    upperLength + forearmLength - .001);
+  const gap = MathUtils.clamp(axis.length(), Math.abs(firstLength - secondLength) + .001,
+    firstLength + secondLength - .001);
   axis.normalize();
-  const along = (upperLength ** 2 + gap ** 2 - forearmLength ** 2) / (2 * gap);
-  const perpendicular = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
-  const outward = elbowGuide.clone().sub(origin);
+  const along = (firstLength ** 2 + gap ** 2 - secondLength ** 2) / (2 * gap);
+  const perpendicular = Math.sqrt(Math.max(0, firstLength ** 2 - along ** 2));
+  const outward = bendGuide.clone().sub(origin);
   outward.addScaledVector(axis, -outward.dot(axis)).normalize();
   const destination = origin.clone().addScaledVector(axis, along).addScaledVector(outward, perpendicular);
-  const grip = origin.clone().addScaledVector(axis, gap);
-  aimChild(shoulder, elbow, destination);
-  aimChild(elbow, wrist, grip);
+  const reachableTarget = origin.clone().addScaledVector(axis, gap);
+  aimChild(start, middle, destination);
+  aimChild(middle, end, reachableTarget);
 }
 
 export function placeBarbell(root, load, shoulders) {
@@ -47,6 +47,6 @@ export function holdBarbell(root, pairs, position) {
     const side = index === 0 ? -1 : 1;
     const wristTarget = root.localToWorld(position.clone().add(new Vector3(side * .397, -.051, -.004)));
     const elbowGuide = root.localToWorld(position.clone().add(new Vector3(side * .46, -.26, -.20)));
-    reachWrist(shoulder, elbow, wrist, wristTarget, elbowGuide);
+    reachTwoJointChain(shoulder, elbow, wrist, wristTarget, elbowGuide);
   }
 }
