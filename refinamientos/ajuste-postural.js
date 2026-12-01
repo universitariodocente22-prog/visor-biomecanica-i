@@ -1,5 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 
+export const barbellWeightLength = .22;
+
 function aimChild(bone, child, target) {
   const center = bone.getWorldPosition(new Vector3());
   const from = child.getWorldPosition(new Vector3()).sub(center).normalize();
@@ -36,7 +38,7 @@ export function placeBarbell(root, load, shoulders) {
   const midpoint = right.getWorldPosition(new Vector3()).lerp(left.getWorldPosition(new Vector3()), .5);
   const height = root.worldToLocal(midpoint);
   load.barbell.position.copy(height).add(new Vector3(0, -.027, -.085));
-  load.force.position.copy(load.barbell.position).add(new Vector3(0, .26, 0));
+  load.force.position.copy(load.barbell.position).add(new Vector3(0, barbellWeightLength, 0));
   return load.barbell.position;
 }
 

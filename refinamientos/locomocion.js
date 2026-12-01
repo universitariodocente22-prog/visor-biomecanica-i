@@ -2,20 +2,22 @@ import {
   AnimationMixer, BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Euler, Group, LoopOnce, MathUtils,
   Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3,
 } from 'three';
-import { holdBarbell, placeBarbell } from './ajuste-postural.js?v=estudio-1';
+import { barbellWeightLength, holdBarbell, placeBarbell } from './ajuste-postural.js?v=sentadilla-1';
 import { gaitCycles } from './assets/ciclos-locomocion.js?v=detalle-1';
 
 const groundLevel = .008;
 const point = new Vector3();
 
-function forceMarker(parent, label, color, length, down = false) {
+function forceMarker(parent, label, color, length, down = false, overlay = false) {
   const marker = new Group();
   marker.userData.label = label;
-  const paint = new MeshBasicMaterial({color});
+  const paint = new MeshBasicMaterial({color, depthTest: !overlay, depthWrite: !overlay,
+    transparent: overlay, toneMapped: !overlay});
   const shaft = new Mesh(new CylinderGeometry(.006, .006, length - .035, 10), paint);
   const tip = new Mesh(new ConeGeometry(.018, .045, 14), paint);
   shaft.position.y = (length - .035) / 2;
   tip.position.y = length - .0225;
+  if (overlay) shaft.renderOrder = tip.renderOrder = 20;
   marker.add(shaft, tip);
   if (down) marker.rotation.x = Math.PI;
   parent.add(marker);
@@ -249,16 +251,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
   const rig = makeRig(mesh);
   const coordinateArms = animated ? coordinateGaitArms(mesh) : null;
   const weight = [9, 66].includes(page)
-    ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true) : null;
-  if (weight) {
-    for (const part of weight.children) {
-      part.material.depthTest = false;
-      part.material.transparent = true;
-      part.material.toneMapped = false;
-      part.material.depthWrite = false;
-      part.renderOrder = 20;
-    }
-  }
+    ? forceMarker(mesh, 'Peso corporal', 0xeab078, .27, true, true) : null;
   const groundForces = weight ? ['derecho', 'izquierdo'].map(side =>
     forceMarker(mesh, 'Componente vertical de la reacción del suelo · Pie ' + side, 0x80d8c8, .17)) : [];
   const forward = weight ? forceMarker(mesh, 'Dirección de avance', 0xa1beff, .25) : null;
@@ -457,8 +450,9 @@ export function createHumanMotion(mesh, clips, animated, page) {
         barbell.add(plate);
       }
     }
-    const force = forceMarker(mesh, 'Dirección de la carga externa', 0xe5a16e, .22, true);
-    const reactions = feet.map(() => forceMarker(mesh, 'Dirección de la reacción del suelo', 0x76c7b4, .14));
+    const force = forceMarker(mesh, 'Peso de la barra', 0xe5a16e, barbellWeightLength, true, true);
+    const reactions = ['derecho', 'izquierdo'].map(side =>
+      forceMarker(mesh, 'Componente vertical de la reacción del suelo · Pie ' + side, 0x76c7b4, .14, false, true));
     mesh.add(barbell);
     return {barbell, force, reactions};
   }
@@ -538,7 +532,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
       const position = placeBarbell(mesh, load, arms.map(chain => chain[0]));
       holdBarbell(mesh, arms, position);
       for (const [i, foot] of readFeet().entries()) {
-        load.reactions[i].position.set(foot.x, groundLevel - .155, foot.z);
+        load.reactions[i].position.set(foot.x, groundLevel + .003, foot.z);
       }
     } else {
       const action = actions.get(mode) ?? actions.get('reposo');
@@ -582,7 +576,8 @@ export function createHumanMotion(mesh, clips, animated, page) {
   movement.setSupports = positions => {
     for (const [i, {x, z}] of positions.entries()) {
       feet[i].pad.position.set(x, groundLevel + .003, z);
-      groundForces[i]?.position.set(x, groundLevel + .003, z);
+      groundForces[i]?.position.copy(feet[i].pad.position);
+      load?.reactions[i].position.copy(feet[i].pad.position);
     }
   };
   movement.supportWeights = () => weights;

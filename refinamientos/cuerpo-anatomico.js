@@ -2,7 +2,7 @@ import {
   Bone, Float32BufferAttribute, Group, MathUtils, Quaternion, Skeleton, SkinnedMesh, Sphere,
   Uint16BufferAttribute, Vector3,
 } from 'three';
-import { holdBarbell, placeBarbell } from './ajuste-postural.js?v=estudio-1';
+import { holdBarbell, placeBarbell } from './ajuste-postural.js?v=sentadilla-1';
 
 const current = new Quaternion();
 const desired = new Vector3();
@@ -228,10 +228,6 @@ export function createBodyAtlas(avatar, sources) {
       if (load) {
         const position = placeBarbell(avatar, load, arms.map(chain => chain[0]));
         holdBarbell(avatar, arms, position);
-        for (const [i, {bone, toe, point}] of feet.entries()) {
-          avatar.worldToLocal(bone.localToWorld(point.copy(toe)));
-          load.reactions[i].position.set(point.x, -.155, point.z);
-        }
       }
       for (const {bone, toe, heel, point} of feet) {
         const back = avatar.worldToLocal(bone.localToWorld(desired.copy(heel)));

@@ -124,3 +124,7 @@ En la figura 3 de la página 88, la línea azul grisácea señala la orientació
 ## Cadenas cinemáticas abierta y cerrada
 
 La figura 3 de la página 72 muestra la extensión de rodilla con el pie derecho libre y la semiflexión con apoyo bilateral. En el visor, la cadena abierta destaca la rodilla y el movimiento de la pierna. La cerrada muestra cadera, rodilla y tobillo con una referencia de suelo. El gesto ilustra la diferencia entre los apoyos. La animación carece de mediciones de fuerzas articulares. [Definición de cadena abierta y cerrada y ejercicios de ejemplo](https://pmc.ncbi.nlm.nih.gov/articles/PMC10801545/).
+
+## Cargas en la sentadilla
+
+En la ilustración de la página 116, la flecha ocre representa el peso de la barra y las flechas verdes indican las componentes verticales de reacción en las referencias plantares del modelo. La capa de extensores resalta el glúteo mayor y el cuádriceps. Las flechas tienen magnitud ilustrativa. La escena permite identificar líneas de acción y grupos musculares y carece de estimaciones de carga articular. [Cinemática de la sentadilla con barra](https://pmc.ncbi.nlm.nih.gov/articles/PMC11565377/).
