@@ -217,8 +217,35 @@ function supportBase(root, page) {
   };
 }
 
+function balanceStrategy(root) {
+  const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
+  const pivot = dot(root, gold, 'Articulación de referencia de la estrategia', .020);
+  pivot.material.depthTest = false;
+  pivot.material.depthWrite = false;
+  pivot.material.transparent = true;
+  pivot.renderOrder = 6;
+  const trunk = line(root, gold, 'Inclinación del tronco', .004, true);
+  const legs = line(root, cyan, 'Inclinación de los segmentos inferiores', .004, true);
+  return mode => {
+    const ankle = point('foot_l');
+    const hip = point('thigh_l');
+    const shoulder = point('upperarm_l');
+    hip.x = ankle.x = shoulder.x = Math.max(ankle.x, hip.x, shoulder.x) + .015;
+    pivot.visible = mode !== 'paso';
+    pivot.position.copy(mode === 'tobillo' ? ankle : hip);
+    trunk(hip, pivot.visible ? shoulder : hip);
+    legs(ankle, pivot.visible ? hip : ankle);
+    return {
+      tobillo: 'Tobillo · Inclina el cuerpo con ambos pies apoyados',
+      cadera: 'Cadera · Tronco y miembros inferiores se inclinan en sentidos opuestos',
+      paso: 'Paso · Desplazamiento del pie hacia delante',
+    }[mode];
+  };
+}
+
 export function posturalGuide(root, page) {
   if (page === 43 || page === 50) return supportBase(root, page);
+  if (page === 51) return balanceStrategy(root);
   const host = new T.Group();
   root.add(host);
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));

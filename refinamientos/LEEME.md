@@ -100,3 +100,7 @@ La figura 4 de la página 90 relaciona la postura con la carga lumbar. El modo F
 ## Volumen, flujo y presión en reposo
 
 En la página 99 las flechas muestran la dirección del aire en la tráquea y el desplazamiento del diafragma. El texto de fase compara la presión alveolar con la atmosférica durante el flujo y señala el equilibrio al terminar cada fase. El movimiento, el volumen y la presión se muestran de forma cualitativa. [Mecánica de la ventilación pulmonar](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing).
+
+## Estrategias de tobillo y cadera
+
+La página 51 muestra los segmentos de perfil y marca la articulación de referencia. En ambas estrategias los pies conservan el apoyo. En Tobillo, tronco y piernas se inclinan conjuntamente. En Cadera, sus inclinaciones cambian en sentidos opuestos. Las amplitudes y las referencias de la figura se usan con fines didácticos. [Estrategias posturales ante perturbaciones](https://pubmed.ncbi.nlm.nih.gov/3734861/).
