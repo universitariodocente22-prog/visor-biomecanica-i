@@ -426,8 +426,52 @@ function goniometer(root, center, humerus, radius) {
   fixed.rotation.x = humeralAngle;
   const moving = ruler('Brazo móvil · Eje longitudinal del radio', mobileMaterial, .175);
   moving.rotation.x = radialAngle;
+  const ownedMaterials = new Set();
+  gauge.traverse(part => {
+    if (!part.isMesh) return;
+    part.userData.ownedGeometry = true;
+    part.userData.ownedMaterial = !ownedMaterials.has(part.material);
+    ownedMaterials.add(part.material);
+  });
   root.add(gauge);
   return radians => { moving.rotation.x = radialAngle - radians; };
+}
+
+function lateralLandmark(bone, includes) {
+  const point = new T.Vector3();
+  const candidate = new T.Vector3();
+  let mostLateral = Infinity;
+  const {position} = bone.geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    candidate.fromBufferAttribute(position, i);
+    if (candidate.x >= mostLateral || !includes(candidate)) continue;
+    mostLateral = candidate.x;
+    point.copy(candidate);
+  }
+  return Number.isFinite(mostLateral) ? bone.localToWorld(point) : null;
+}
+
+function elbowLandmarks(scapula, humerus, radius, center) {
+  const mark = (label, bone, point, color) => {
+    if (!point) return;
+    const locator = new T.Mesh(new T.SphereGeometry(.006, 14, 10), new T.MeshBasicMaterial({
+      color, toneMapped: false, transparent: true, depthTest: false, depthWrite: false,
+    }));
+    locator.position.copy(bone.worldToLocal(point));
+    locator.userData = {label, overlayLabel: true, tissue: 'support', ownedGeometry: true, ownedMaterial: true};
+    locator.renderOrder = 12;
+    bone.add(locator);
+  };
+  if (scapula) {
+    const top = sizeOf(scapula).max.y;
+    mark('Acromion · Referencia proximal del brazo fijo', scapula,
+      lateralLandmark(scapula, p => p.y > top - .026 && p.z > .035), 0xefba70);
+  }
+  mark('Epicóndilo lateral · Referencia del eje del goniómetro', humerus,
+    lateralLandmark(humerus, p => Math.abs(p.y - center.y) < .016 && Math.abs(p.z - center.z) < .015), 0xeda59b);
+  const distal = sizeOf(radius).min.y;
+  mark('Apófisis estiloides del radio · Referencia distal del brazo móvil', radius,
+    lateralLandmark(radius, p => p.y < distal + .011), 0x72d7c7);
 }
 
 function elbow(root, meshes, page) {
@@ -436,11 +480,12 @@ function elbow(root, meshes, page) {
   const ulna = meshes.find(o => o.userData.label.startsWith('Ulna'));
   const biceps = meshes.find(o => o.userData.label.startsWith('Bíceps'));
   const center = pivotOf(humerus, 'bottom', .04).lerp(pivotOf(ulna, 'top', .065), .55);
-  const withGauge = page === 33 || page === 38;
+  const withGauge = [33, 38, 39].includes(page);
   // Calibration for the mmss atlas mesh: sagittal center selected to limit the
   // drift of the radial head and proximal ulna relative to the distal humerus.
   if (withGauge) center.setY(1.043).setZ(.0721);
   const gauge = withGauge ? goniometer(root, center, humerus, radius) : null;
+  if (gauge) elbowLandmarks(meshes.find(o => o.userData.label.startsWith('Escápula')), humerus, radius, center);
   const forearm = hinge(root, center, meshes.filter(o => o === radius || o === ulna || /^(Carpo|Metacarpo|Falanges|Flexores|Extensor de los dedos|Músculos intrínsecos)/.test(o.userData.label)));
   const muscles = meshes.filter(o => o === biceps || /^(Braquial|Braquiorradial|Tríceps)/.test(o.userData.label));
   const insertions = muscles.map(mesh => {
