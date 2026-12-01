@@ -93,7 +93,8 @@
     104: [
       ['marcha','Marcha','El talón delantero y el antepié posterior coinciden en el suelo durante el doble apoyo.','lateral-derecha',
         {phase: 0, label: 'Ver doble apoyo de la guía'}],
-      ['trote','Trote','Compara el braceo contralateral y busca los intervalos de vuelo entre apoyos.','lateral-derecha'],
+      ['trote','Trote','Compara el braceo contralateral y el breve intervalo de vuelo de este ejemplo.','lateral-derecha',
+        {phase: .425, label: 'Ver el vuelo del trote'}],
       ['carrera','Carrera','Durante el vuelo se separan del suelo ambos pies. Observa la flexión de cadera y rodilla de la pierna que avanza.','lateral-derecha',
         {phase: .93, label: 'Ver fase de vuelo de la guía'}],
     ],

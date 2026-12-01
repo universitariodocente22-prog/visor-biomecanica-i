@@ -3,7 +3,6 @@ import {
   Uint16BufferAttribute, Vector3,
 } from 'three';
 import { holdBarbell, placeBarbell, reachTwoJointChain } from './ajuste-postural.js?v=apoyo-1';
-import { gaitCycles } from './assets/ciclos-locomocion.js?v=detalle-1';
 
 const current = new Quaternion();
 const desired = new Vector3();
@@ -92,16 +91,6 @@ export function mirrorGeometry(geometry) {
   result.boundingBox = null;
   result.boundingSphere = null;
   return result;
-}
-
-function runningClearance(phase) {
-  const [[first], [second]] = gaitCycles.carrera.supports;
-  // Each stride has one stance interval per side. Fade clearance in and out at the measured events.
-  const t = phase % 1;
-  const [takeoff, landing] = t < second[0] ? [first[1], second[0]] : [second[1], 1 + first[0]];
-  if (t <= takeoff || t >= landing) return 0;
-  const progress = (t - takeoff) / (landing - takeoff);
-  return .008 * Math.sin(Math.PI * progress) ** 2;
 }
 
 export function createBodyAtlas(avatar, sources, ground) {
@@ -259,7 +248,7 @@ export function createBodyAtlas(avatar, sources, ground) {
         }
       }
     },
-    update(support = [1, 1], load, updateSupport, mode, phase) {
+    update(support = [1, 1], load, updateSupport, clearance) {
       if (layer === 'human') return;
       avatar.updateWorldMatrix(true, true);
       avatar.worldToLocal(pelvis.getWorldPosition(root));
@@ -287,8 +276,8 @@ export function createBodyAtlas(avatar, sources, ground) {
       }
       if (total > 0) pelvisBone.position.y += sum / total;
       atlas.updateWorldMatrix(true, true);
-      const fitFeet = ['marcha', 'carrera'].includes(mode) && feet.every(foot => foot.surface.length);
-      if (fitFeet) fitFootContact(support, mode === 'carrera' ? runningClearance(phase) : 0);
+      const fitFeet = clearance !== undefined && feet.every(foot => foot.surface.length);
+      if (fitFeet) fitFootContact(support, clearance);
       if (load) {
         const position = placeBarbell(avatar, load, arms.map(chain => chain[0]));
         holdBarbell(avatar, arms, position);
