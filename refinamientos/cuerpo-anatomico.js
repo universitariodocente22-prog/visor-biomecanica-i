@@ -1,8 +1,8 @@
 import {
-  Bone, Float32BufferAttribute, Group, MathUtils, Quaternion, Skeleton, SkinnedMesh, Sphere,
+  Bone, Float32BufferAttribute, Group, MathUtils, Matrix4, Quaternion, Skeleton, SkinnedMesh, Sphere,
   Uint16BufferAttribute, Vector3,
 } from 'three';
-import { holdBarbell, placeBarbell } from './ajuste-postural.js?v=sentadilla-1';
+import { holdBarbell, placeBarbell, reachTwoJointChain } from './ajuste-postural.js?v=apoyo-1';
 
 const current = new Quaternion();
 const desired = new Vector3();
@@ -93,7 +93,7 @@ export function mirrorGeometry(geometry) {
   return result;
 }
 
-export function createBodyAtlas(avatar, sources) {
+export function createBodyAtlas(avatar, sources, ground) {
   const atlas = new Group();
   atlas.name = 'Cuerpo anatómico';
   const avatarMeshes = [];
@@ -122,6 +122,9 @@ export function createBodyAtlas(avatar, sources) {
   const skeleton = new Skeleton([...joints.values()].map(({bone}) => bone));
   const feet = ['r', 'l'].map(side => ({
     bone: joints.get('pie' + side).bone,
+    calf: joints.get('pierna' + side).bone,
+    thigh: joints.get('muslo' + side).bone,
+    surface: [],
     heel: new Vector3(0, -.069, -.039),
     toe: new Vector3(0, -.069, .132),
     point: new Vector3(),
@@ -145,6 +148,13 @@ export function createBodyAtlas(avatar, sources) {
         const main = ['pelvis', 'lumbar', 'torax', 'cabeza'].includes(part) ? part : part + side;
         const geometry = side === 'l' ? mirrorGeometry(mesh.geometry) : mesh.geometry.clone();
         const {position} = geometry.attributes;
+        if (ground !== undefined && /^Tarso/.test(label)) {
+          const foot = feet[side === 'r' ? 0 : 1];
+          const pivot = joints.get(main).point;
+          for (let i = 0; i < position.count; i++) {
+            foot.surface.push(new Vector3().fromBufferAttribute(position, i).sub(pivot));
+          }
+        }
         const indexes = new Uint16Array(position.count * 4);
         const weights = new Float32Array(position.count * 4);
         for (let i = 0; i < position.count; i++) {
@@ -182,6 +192,46 @@ export function createBodyAtlas(avatar, sources) {
   let layer = 'human';
   const pelvisBone = joints.get('pelvis').bone;
   const neutralFloor = -.069;
+  const walkingFloor = ground - atlas.position.y;
+  const solePoint = new Vector3();
+  const footprint = new Matrix4();
+  const atlasInverse = new Matrix4();
+  const ankleOrientation = new Quaternion();
+  const walkingContact = foot => {
+    // The foot skeleton mesh is rigidly bound to the ankle. Its lowest point
+    // can move from the calcaneus to the forefoot as the ankle rotates.
+    footprint.multiplyMatrices(atlasInverse.copy(atlas.matrixWorld).invert(), foot.bone.matrixWorld);
+    foot.point.y = Infinity;
+    for (const vertex of foot.surface) {
+      solePoint.copy(vertex).applyMatrix4(footprint);
+      if (solePoint.y < foot.point.y) foot.point.copy(solePoint);
+    }
+    return foot.point;
+  };
+  const fitWalkingContact = support => {
+    const weights = support.map(value => Math.min(1, value * 2));
+    const floorOffsets = feet.map((foot, i) =>
+      Math.min(0, walkingFloor - walkingContact(foot).y) * weights[i]);
+    // Bring the hips closer to a lower target before extending the legs.
+    // This leaves room for the solver to reach without separating the joints.
+    pelvisBone.position.y += Math.min(...floorOffsets);
+    atlas.updateWorldMatrix(true, true);
+    for (const [i, foot] of feet.entries()) {
+      const {bone, calf, thigh} = foot;
+      const rise = walkingFloor - walkingContact(foot).y;
+      const adjustment = rise > 0 ? rise : rise * weights[i];
+      if (Math.abs(adjustment) < .0002) continue;
+      const target = atlas.worldToLocal(bone.getWorldPosition(new Vector3()));
+      target.y += adjustment;
+      bone.getWorldQuaternion(ankleOrientation);
+      const knee = atlas.worldToLocal(calf.getWorldPosition(new Vector3()));
+      // Keep the knee on the anterior side of the chain near full extension.
+      knee.z += .055;
+      reachTwoJointChain(thigh, calf, bone, atlas.localToWorld(target), atlas.localToWorld(knee));
+      bone.quaternion.copy(calf.getWorldQuaternion(inverse).invert().multiply(ankleOrientation));
+      bone.updateWorldMatrix(false, true);
+    }
+  };
   return {
     dispose: () => skeleton.dispose(),
     show(next) {
@@ -197,7 +247,7 @@ export function createBodyAtlas(avatar, sources) {
         }
       }
     },
-    update(support = [1, 1], load, updateSupport) {
+    update(support = [1, 1], load, updateSupport, mode) {
       if (layer === 'human') return;
       avatar.updateWorldMatrix(true, true);
       avatar.worldToLocal(pelvis.getWorldPosition(root));
@@ -225,14 +275,21 @@ export function createBodyAtlas(avatar, sources) {
       }
       if (total > 0) pelvisBone.position.y += sum / total;
       atlas.updateWorldMatrix(true, true);
+      const walking = mode === 'marcha' && feet.every(foot => foot.surface.length);
+      if (walking) fitWalkingContact(support);
       if (load) {
         const position = placeBarbell(avatar, load, arms.map(chain => chain[0]));
         holdBarbell(avatar, arms, position);
       }
-      for (const {bone, toe, heel, point} of feet) {
-        const back = avatar.worldToLocal(bone.localToWorld(desired.copy(heel)));
-        avatar.worldToLocal(bone.localToWorld(point.copy(toe)));
-        if (back.y < point.y) point.copy(back);
+      for (const foot of feet) {
+        const {bone, toe, heel, point} = foot;
+        if (walking) {
+          avatar.worldToLocal(atlas.localToWorld(walkingContact(foot)));
+        } else {
+          const back = avatar.worldToLocal(bone.localToWorld(desired.copy(heel)));
+          avatar.worldToLocal(bone.localToWorld(point.copy(toe)));
+          if (back.y < point.y) point.copy(back);
+        }
       }
       updateSupport?.(feet.map(foot => foot.point));
       skeleton.update();
