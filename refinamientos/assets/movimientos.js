@@ -52,8 +52,8 @@
       ['opticos','Sistemas ópticos','Sigue los marcadores y su relación con las cámaras durante el movimiento.','frontal'],
     ],
     43: [['proyeccion','Centro de masa y apoyo','Sigue la proyección del centro de masa hasta la base de sustentación.','lateral-oblicua']],
-    47: [['alineacion','Referencias de perfil','Recorre oreja, hombro, trocánter, rodilla y maléolo.','lateral']],
-    54: [['silueta','Lectura de la silueta','Compara los segmentos en vista lateral a partir de sus referencias superficiales.','lateral']],
+    47: [['alineacion','Referencias de perfil','Compara cada referencia de perfil con la vertical dorada situada por delante del maléolo lateral.','lateral']],
+    54: [['silueta','Lectura de la silueta','Sigue las referencias superficiales y su distancia anteroposterior a la vertical dorada.','lateral']],
     60: curves,
     62: [
       ['plomada','Plomada','Sigue la referencia vertical para observar la postura de perfil.','lateral'],
@@ -91,7 +91,7 @@
     if (!byPage[figure.page]) continue;
     figure.anatomy.motion = byPage[figure.page].map(([id,label,guide,view]) => ({id,label,guide,view}));
     figure.anatomy.page = figure.page;
-    if ([9, 15, 43, 50, 51, 66, 72, 88, 104, 108, 116].includes(figure.page)) {
+    if ([9, 15, 43, 47, 50, 51, 54, 66, 72, 88, 104, 108, 116].includes(figure.page)) {
       figure.anatomy.fullBody = true;
       figure.anatomy.file = 'persona';
       figure.anatomy.title = figure.page === 116 ? 'Sentadilla con carga externa'

@@ -88,3 +88,7 @@ La página 22 representa la flexión mediante una carga central y dos apoyos, y 
 ## Centro de masa y base de sustentación
 
 Las páginas 43 y 50 trazan la envolvente de dos huellas aproximadas ligadas a los pies del modelo. El punto dorado sigue la pelvis con un desplazamiento fijo como referencia visual del centro de masa. La línea vertical permite comparar su altura y su proyección con la base de apoyo. La aproximación corresponde a la postura ilustrada y carece de mediciones de presión y masa por segmentos. [Proyección del centro de masa y estabilidad estática](https://pubmed.ncbi.nlm.nih.gov/15519333/) · [Envolvente de los contactos plantares](https://pmc.ncbi.nlm.nih.gov/articles/PMC7739623/).
+
+## Referencias de perfil
+
+La figura 2 de la página 47 y la ilustración de apertura de la página 54 emplean una vertical de referencia. En el visor se sitúa por delante del maléolo lateral. Los marcadores aproximan las referencias de oreja, acromion, trocánter mayor, rodilla y maléolo a partir de la figura digital. Las líneas muestran la separación anteroposterior en el plano del perfil. La vertical es orientativa y carece de valor diagnóstico. [Referencias superficiales en la evaluación postural](https://pmc.ncbi.nlm.nih.gov/articles/PMC9680464/).

@@ -224,8 +224,17 @@ export function posturalGuide(root, page) {
   const point = name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v()));
   const dots = ['Oreja', 'Acromion', 'Trocánter mayor', 'Referencia lateral de rodilla', 'Maléolo lateral']
     .map(label => dot(host, cyan, label, .015));
+  const full = page === 47 || page === 54;
   const projection = line(host, gold, 'Proyección vertical hacia el suelo', .003, true);
-  const contour = dots.slice(1).map(() => line(host, cyan, 'Relación entre referencias de perfil'));
+  const offsets = full
+    ? dots.map(marker => {
+      marker.material.transparent = true;
+      marker.material.depthTest = false;
+      marker.material.depthWrite = false;
+      marker.renderOrder = 6;
+      return line(host, cyan, 'Separación respecto de la vertical · ' + marker.userData.label, .003, true);
+    })
+    : [];
   const backboard = new T.Group();
   host.add(backboard);
   for (let i = -5; i <= 5; i++) {
@@ -251,26 +260,31 @@ export function posturalGuide(root, page) {
   const names = ['Oreja', 'Hombro', 'Trocánter mayor', 'Rodilla', 'Maléolo lateral'];
   return (mode, phase) => {
     const reference = [
-      point('head').add(v(.097, .043, -.022)), point('upperarm_l').add(v(.037, .025, .012)),
+      point('head').add(v(.097, full ? -.075 : .043, -.022)), point('upperarm_l').add(v(.037, .025, .012)),
       point('thigh_l').add(v(.092, -.020, .014)), point('calf_l').add(v(.062, .001, .02)),
       point('foot_l').add(v(.049, -.011, .012)),
     ];
     const x = Math.max(...reference.map(p => p.x)) + .015;
     for (const p of reference) p.x = x;
     const index = Math.min(4, Math.floor(phase * 5));
-    const full = page === 47 || page === 54;
     for (const [i, marker] of dots.entries()) {
       marker.position.copy(reference[i]);
       marker.visible = full ? i <= index : mode === 'foto' && i <= index;
       marker.scale.setScalar(i === index ? 1.35 : .78);
     }
-    for (const [i, link] of contour.entries()) link(reference[i], full && i < index ? reference[i+1] : reference[i]);
+    const ankle = reference.at(-1);
+    const plumbZ = ankle.z + .022;
+    for (const [i, link] of offsets.entries()) {
+      const mark = reference[i];
+      link(mark, i <= index ? v(x, mark.y, plumbZ) : mark);
+    }
     backboard.visible = mode === 'cuadricula';
     camera.visible = mode === 'foto';
     const plumb = mode === 'plomada';
-    const top = v(.35, 1.73, .04);
-    const bottom = v(.35, .028, .04);
-    projection(top, plumb ? top.clone().lerp(bottom, smooth(phase) * .92 + .08) : top);
+    const top = full ? v(x, reference[0].y + .13, plumbZ) : v(.35, 1.73, .04);
+    const bottom = full ? v(x, .01, plumbZ) : v(.35, .028, .04);
+    const progress = full ? 1 : plumb ? smooth(phase) * .92 + .08 : 0;
+    projection(top, top.clone().lerp(bottom, progress));
     const lens = v(.375, 1.10, .09);
     axis(lens, lens.clone().lerp(v(.01, 1.10, .09), smooth(phase)));
     if (full) return names[index] + ' · Referencia superficial aproximada';
