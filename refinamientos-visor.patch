@@ -105,7 +105,7 @@
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=vuelo-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=trote-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -136,7 +136,7 @@
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=vuelo-1'),
++        import('./camara.js?v=trote-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');

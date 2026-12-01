@@ -206,6 +206,16 @@ function supportWeights(cycle, phase) {
   });
 }
 
+function runningClearance(phase) {
+  const [[first], [second]] = gaitCycles.carrera.supports;
+  // Each stride has one stance interval per side. Fade clearance in and out at the measured events.
+  const t = phase % 1;
+  const [takeoff, landing] = t < second[0] ? [first[1], second[0]] : [second[1], 1 + first[0]];
+  if (t <= takeoff || t >= landing) return 0;
+  const progress = (t - takeoff) / (landing - takeoff);
+  return .008 * Math.sin(Math.PI * progress) ** 2;
+}
+
 function stageFor(contacts, phase, cycle) {
   const [right, left] = contacts;
   if (right && left) return 'Doble apoyo';
@@ -266,6 +276,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
   const pelvis = mesh.getObjectByName('pelvis');
   let active;
   let weights = [1, 1];
+  let floorClearance;
   const arms = ['r', 'l'].map(side =>
     ['upperarm', 'lowerarm', 'hand'].map(joint => mesh.getObjectByName(joint + '_' + side)));
   const reference = [0, 0, 0, 0, -.34, 0, 0, ...[0, 0, 0, 0, 0, 0, .62],
@@ -557,11 +568,23 @@ export function createHumanMotion(mesh, clips, animated, page) {
     if (!animated) return;
     if (cycle || mode === 'trote') coordinateArms(mode);
     const soles = readFeet();
+    const contactHeight = .027;
     const contacts = postural?.contacts ?? (mode === 'sentadilla' ? [true, true]
-      : cycle ? contactsAt(cycle, phase) : soles.map(sole => sole.y < .027));
+      : cycle ? contactsAt(cycle, phase) : soles.map(sole => sole.y < contactHeight));
     weights = cycle ? supportWeights(cycle, phase) : mode === 'trote'
-      ? soles.map(sole => 1 - MathUtils.smoothstep(sole.y, .015, .052))
+      ? soles.map(sole => 1 - MathUtils.smoothstep(sole.y, contactHeight - .003, contactHeight + .003))
       : contacts.map(Number);
+    floorClearance = undefined;
+    if (page === 104) {
+      if (mode === 'marcha') floorClearance = 0;
+      if (mode === 'carrera') floorClearance = runningClearance(phase);
+      if (mode === 'trote') {
+        // The source clip has no force-recorded events. Derive both the label
+        // and the minimum clearance from the lowest sole reference.
+        const lowest = Math.min(...soles.map(sole => sole.y));
+        floorClearance = MathUtils.clamp(lowest - contactHeight, 0, .008);
+      }
+    }
     for (const [i, {pad}] of feet.entries()) {
       pad.visible = contacts[i];
       const {x, z} = soles[i];
@@ -588,6 +611,7 @@ export function createHumanMotion(mesh, clips, animated, page) {
     }
   };
   movement.supportWeights = () => weights;
+  movement.floorClearance = () => floorClearance;
   movement.load = () => load?.barbell.visible ? load : null;
   movement.reference = () => {
     active?.stop();
