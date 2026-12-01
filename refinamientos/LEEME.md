@@ -92,3 +92,7 @@ Las páginas 43 y 50 trazan la envolvente de dos huellas aproximadas ligadas a l
 ## Referencias de perfil
 
 La figura 2 de la página 47 y la ilustración de apertura de la página 54 emplean una vertical de referencia. En el visor se sitúa por delante del maléolo lateral. Los marcadores aproximan las referencias de oreja, acromion, trocánter mayor, rodilla y maléolo a partir de la figura digital. Las líneas muestran la separación anteroposterior en el plano del perfil. La vertical es orientativa y carece de valor diagnóstico. [Referencias superficiales en la evaluación postural](https://pmc.ncbi.nlm.nih.gov/articles/PMC9680464/).
+
+## Brazo de momento lumbar
+
+La figura 4 de la página 90 relaciona la postura con la carga lumbar. El modo Flexión con carga mantiene un peso ilustrativo constante y muestra cómo aumenta su brazo de momento respecto de una referencia lumbar inferior. La dirección del peso es vertical y el brazo indicado es horizontal. El esquema permite comparar momentos externos cualitativamente. La presión intradiscal requiere mediciones o un modelo que incorpore estructuras y fuerzas musculares. [Carga y presión intradiscal](https://pubmed.ncbi.nlm.nih.gov/11740371/) · [Influencia de las fuerzas musculares](https://pubmed.ncbi.nlm.nih.gov/8964785/).
