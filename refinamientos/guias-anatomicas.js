@@ -277,21 +277,27 @@ export function gaitGirdles(root) {
     {joints: ['upperarm_r', 'upperarm_l'], draw: line(root, gold, 'Eje de los hombros', .009, true)},
     {joints: ['thigh_r', 'thigh_l'], draw: line(root, cyan, 'Eje de la pelvis', .009, true)},
   ];
+  const describe = degrees => {
+    const rounded = Math.round(degrees);
+    return Math.abs(rounded) + '°' + (rounded === 0 ? '' : rounded > 0 ? ' izq. delante' : ' der. delante');
+  };
   return visible => {
-    const degrees = axes.map(({joints, draw}) => {
+    const [shoulders, hips] = axes.map(({joints, draw}) => {
       const [right, left] = joints.map(name => root.worldToLocal(root.getObjectByName(name).getWorldPosition(v())));
       if (!visible) {
         draw(right, right);
-        return '';
+        return 0;
       }
       const change = left.clone().sub(right);
       const bearing = T.MathUtils.radToDeg(Math.atan2(change.z, change.x));
       left.y = right.y = (left.y + right.y) / 2;
       draw(right, left);
-      const rounded = Math.round(bearing);
-      return Math.abs(rounded) + '°' + (rounded === 0 ? '' : rounded > 0 ? ' izq. delante' : ' der. delante');
+      return bearing;
     });
-    return visible ? 'Hombros: ' + degrees[0] + ' · Pelvis: ' + degrees[1] : undefined;
+    if (!visible) return undefined;
+    const relative = T.MathUtils.euclideanModulo(shoulders - hips + 180, 360) - 180;
+    return 'Hombros: ' + describe(shoulders) + ' · Pelvis: ' + describe(hips)
+      + ' · Separación: ' + Math.round(Math.abs(relative)) + '°';
   };
 }
 

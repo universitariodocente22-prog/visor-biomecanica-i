@@ -35,3 +35,10 @@ Las capturas de revisión se generaron en el modo y la pose de la tabla. La ejec
 | X | 116 · Apertura sobre sentadilla | Descenso y ascenso, 50 % | La posición de la barra y los apoyos permite seguir la dirección de las cargas. Falta comprobar las fuerzas y la flexión con datos de una sentadilla medida. | [#25](https://github.com/universitariodocente22-prog/visor-biomecanica-i/pull/25) |
 
 La revisión de una pose por escena da un punto de partida para corregir las diferencias visuales. La validación anatómica y biomecánica integral sigue abierta. El reconocimiento mediante cámara del impreso y el despliegue de la pila de borradores en Pages siguen pendientes.
+
+
+## Control de la orientación de la pelvis en carrera
+
+El intervalo de 3,183 a 3,883 s del [registro de fuerzas de Hamner](https://github.com/opensim-org/opensim-models/blob/master/Pipelines/Hamner/subject02_running_grf.mot) coincide con la duración y los cambios de apoyo del ciclo incluido en el visor, usando un umbral vertical de 20 N. En la [cinemática inversa de ese ensayo](https://github.com/opensim-org/opensim-models/blob/master/Pipelines/Hamner/outputReference/ResultsIK/subject02_running_ik.mot), la rotación pélvica de ese intervalo va de −4,57° a −0,06°. La serie angular incorporada va de −5,06° a −1,83° y el eje entre caderas del personaje de −4,95° a −1,83°. Los tres intervalos conservan el mismo signo. En tramos vecinos del ensayo hay cambio de signo. El ciclo del visor se conserva como ejemplo individual y queda por verificar la transformación exacta entre la cinemática inversa y la serie incorporada.
+
+La lectura «Separación» muestra la diferencia angular instantánea entre ambos ejes proyectados. La comparación del desfase temporal entre cinturas requiere analizar toda la serie y disponer de un registro independiente de ambos segmentos.
