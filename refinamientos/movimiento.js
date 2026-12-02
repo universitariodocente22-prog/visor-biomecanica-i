@@ -290,11 +290,11 @@ function lumbarLoad(root, box, pivot) {
   frame.add(load);
 
   return (mode, amount) => {
-    const flexed = mode === 'flexion';
-    frame.visible = flexed;
+    const loaded = mode === 'flexion';
+    frame.visible = loaded;
     const tip = vec(mid.x, box.max.y - .010, mid.z);
-    axial(flexed ? tip : tip.clone().add(vec(0, .045 + .055 * amount, 0)), tip);
-    if (!flexed) return;
+    axial(mode === 'axial' ? tip.clone().add(vec(0, .045 + .055 * amount, 0)) : tip, tip);
+    if (!loaded) return;
 
     const x = box.max.x + .012;
     const distance = .055 + .064 * amount;
@@ -323,7 +323,7 @@ function spine(root, meshes, spec) {
     ? lumbarLoad(root, box, pieces.find(piece => piece.pivot.y === lowest).pivot) : null;
   return (mode, phase) => {
     const amount = rise(phase);
-    const angles = {flexion: .44, extension: -.34, lateral: .38, rotacion: .48};
+    const angles = {flexion: .44, 'flexion-libre': .44, extension: -.34, lateral: .38, rotacion: .48};
     for (const {rig, pivot, role} of pieces) {
       const t = (pivot.y - lowest) / (height || 1);
       const bend = (angles[mode] || 0) * amount;

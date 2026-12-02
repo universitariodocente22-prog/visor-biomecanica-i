@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createMotion } from './movimiento.js?v=cinturas-1';
+import { createMotion } from './movimiento.js?v=presion-1';
 
 const cyan = 0x63d4c2;
 const gold = 0xf5b768;

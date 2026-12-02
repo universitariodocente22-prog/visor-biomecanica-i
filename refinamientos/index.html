@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visor · Biomecánica I</title>
-  <link rel="stylesheet" href="styles.css?v=detalle-1">
+  <link rel="stylesheet" href="styles.css?v=presion-1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.js","three/addons/renderers/CSS3DRenderer.js":"./vendor/CSS3DRenderer.js"}}
   </script>
   <script defer src="assets/catalogo.js?v=auto-2"></script>
   <script defer src="assets/modelos.js?v=guia-1"></script>
-  <script defer src="assets/movimientos.js?v=meniscos-1"></script>
-  <script defer src="visor.js?v=meniscos-1"></script>
+  <script defer src="assets/movimientos.js?v=presion-1"></script>
+  <script defer src="visor.js?v=presion-1"></script>
 </head>
 <body>
 <main>
@@ -75,6 +75,25 @@
         </label>
         <button id="movement-guide-pose" class="secondary" type="button" hidden></button>
         <p id="movement-note"></p>
+        <details id="lumbar-pressure" class="lumbar-pressure" hidden>
+          <summary>Comparar la presión en L4–L5</summary>
+          <ul aria-label="Presión intradiscal medida en megapascales">
+            <li>
+              <label for="pressure-standing">De pie, relajado</label><strong>0,5 MPa</strong>
+              <meter id="pressure-standing" min="0" max="2.5" value="0.5">0,5 MPa</meter>
+            </li>
+            <li>
+              <label for="pressure-bending">De pie, inclinado hacia delante</label><strong>1,1 MPa</strong>
+              <meter id="pressure-bending" min="0" max="2.5" value="1.1">1,1 MPa</meter>
+            </li>
+            <li>
+              <label for="pressure-lifting">Levantamiento de 20 kg con espalda redondeada</label><strong>2,3 MPa</strong>
+              <meter id="pressure-lifting" min="0" max="2.5" value="2.3">2,3 MPa</meter>
+            </li>
+          </ul>
+          <p>Registro de un voluntario. El deslizador mueve el modelo y las barras muestran las mediciones del estudio.</p>
+          <a href="https://pubmed.ncbi.nlm.nih.gov/10222525/" target="_blank" rel="noopener">Wilke et al., 1999</a>
+        </details>
       </section>
       <div class="actions">
         <button type="button" class="primary" id="anatomy-toggle" hidden>Ver modelo 3D</button>

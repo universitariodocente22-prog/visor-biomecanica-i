@@ -1,9 +1,10 @@
 --- visor.js
 +++ visor.js
-@@ -15,11 +15,14 @@
+@@ -15,11 +15,15 @@
    const overlayToggle = get('overlay-toggle');
    const views = get('views');
    const movement = get('movement');
++  const lumbarPressure = get('lumbar-pressure');
 +  const tissueControls = get('tissue-controls');
 +  const tissueLayer = get('tissue-layer');
    const motionMode = get('movement-mode');
@@ -15,7 +16,7 @@
    const toggle = get('toggle');
    const unit = get('unit');
    const figure = get('figure');
-@@ -137,6 +140,7 @@
+@@ -137,6 +141,7 @@
      anatomyToggle.hidden = mode !== 'estudio' || !item.anatomy;
      get('anatomy-source').hidden = !item.anatomy || item.anatomy.file === 'persona';
      get('human-source').hidden = item.anatomy?.file !== 'persona';
@@ -23,7 +24,7 @@
      get('previous').disabled = index === 0;
      get('next').disabled = index === figures.length - 1;
      drawPoints();
-@@ -161,31 +165,54 @@
+@@ -161,31 +166,56 @@
      motionPlay.textContent = value ? 'Pausar' : 'Reproducir';
    }
 
@@ -62,6 +63,8 @@
      motion?.setPlaying(false);
      motion = visible ? (camera.hidden ? viewer?.playback() : scanner?.playback()) : null;
      movement.hidden = !motion;
++    lumbarPressure.hidden = !motion || selected.anatomy?.page !== 90;
++    if (lumbarPressure.hidden) lumbarPressure.open = false;
      if (!motion) return;
      motionMode.replaceChildren(...selected.anatomy.motion.map(item => makeOption(item.id, item.label)));
 -    const respiration = ['torax', 'respiracion'].includes(selected.anatomy.file);
@@ -85,7 +88,7 @@
          if (motionStage.textContent !== stage) motionStage.textContent = stage;
          motionPhase.setAttribute('aria-valuetext', stage + ' · ' + value + ' % del ciclo');
        } else {
-@@ -197,6 +224,14 @@
+@@ -197,6 +227,14 @@
    }
 
    motionMode.addEventListener('change', changeMotion);
@@ -100,12 +103,12 @@
    motionPlay.addEventListener('click', () => setPlaying(!playing));
    motionPhase.addEventListener('input', () => {
      setPlaying(false);
-@@ -217,11 +252,14 @@
+@@ -217,11 +255,14 @@
      anatomyToggle.disabled = true;
      status.textContent = 'Cargando modelo 3D…';
      try {
 -      const {createAnatomyViewer} = await import('./anatomia.js?v=auto-2');
-+      const {createAnatomyViewer} = await import('./anatomia.js?v=meniscos-1');
++      const {createAnatomyViewer} = await import('./anatomia.js?v=presion-1');
        if (request !== anatomyRun) return;
        viewer ??= createAnatomyViewer(anatomy, identifyStructure);
        const model = await viewer.load(item.anatomy);
@@ -117,7 +120,7 @@
        study.hidden = true;
        anatomy.hidden = false;
        views.hidden = false;
-@@ -251,8 +289,11 @@
+@@ -251,8 +292,11 @@
 
    for (const button of views.querySelectorAll('button')) {
      button.addEventListener('click', () => {
@@ -131,12 +134,12 @@
      });
    }
 
-@@ -299,7 +340,7 @@
+@@ -299,7 +343,7 @@
      clearScan('Preparando el reconocimiento de ilustraciones…');
      try {
        const [{createScanner}, response] = await Promise.all([
 -        import('./camara.js?v=auto-2'),
-+        import('./camara.js?v=meniscos-1'),
++        import('./camara.js?v=presion-1'),
          fetch('./assets/objetivos/ilustraciones.json?v=auto-2'),
        ]);
        if (!response.ok) throw new Error('No se pudo leer el catálogo de reconocimiento');
