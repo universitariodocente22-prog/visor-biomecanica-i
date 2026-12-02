@@ -10,7 +10,7 @@ import { footprintGuide, gaitGirdles, posturalGuide, spinalGuide } from './guias
 import { tissueDemo } from './tejidos-rodilla.js?v=meniscos-1';
 import { lightModel } from './iluminacion-estudio.js?v=movimiento-2';
 import { createProjectionRenderer } from './proyeccion-3d.js?v=detalle-1';
-import { createMotion, createPlayback } from './movimiento.js?v=cinturas-1';
+import { createMotion, createPlayback } from './movimiento.js?v=presion-1';
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
@@ -109,10 +109,6 @@ export async function loadAnatomy(spec) {
   if (spec.page === 108) footprintGuide(mesh);
   const box = new THREE.Box3().setFromObject(mesh);
   if (spec.page === 99) box.max.y += .080; // Space for the airflow arrow above the trachea.
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  if (box.isEmpty() || !Number.isFinite(size.length())) throw new Error('El modelo no contiene geometría');
-  const factor = 1 / Math.max(size.x, size.y, size.z);
   const model = new THREE.Group();
   let atlas;
   let lastMode = spec.motion?.[0].id;
@@ -146,6 +142,21 @@ export async function loadAnatomy(spec) {
     if ([60,83,85].includes(spec.page)) return spinalGuide(mesh, spec.page);
     return createMotion(mesh, spec, vertebrae);
   }
+  if (spec.page === 90 && model.userData.motion) {
+    const update = model.userData.motion;
+    for (const mode of ['axial', 'flexion']) {
+      update(mode, .5);
+      mesh.updateWorldMatrix(true, true);
+      mesh.traverseVisible(object => {
+        if (object.isMesh) box.expandByObject(object);
+      });
+    }
+    update(spec.motion[0].id, 0);
+  }
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  if (box.isEmpty() || !Number.isFinite(size.length())) throw new Error('El modelo no contiene geometría');
+  const factor = 1 / Math.max(size.x, size.y, size.z);
   mesh.position.sub(center);
   model.scale.setScalar(factor);
   model.add(mesh);

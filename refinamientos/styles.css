@@ -81,6 +81,13 @@ a { color: #075e70; font-weight: 720; text-underline-offset: 3px; }
 .movement-phase { display: grid; gap: 3px; margin-top: 9px; color: #355166; font-size: .82rem; }
 .movement-phase input { width: 100%; accent-color: #087187; }
 #movement-note { margin: 6px 0 0; font-size: .86rem; line-height: 1.42; }
+.lumbar-pressure { margin-top: 10px; border-top: 1px solid #c8dce4; padding-top: 9px; font-size: .86rem; }
+.lumbar-pressure summary { cursor: pointer; font-weight: 700; color: #20465b; }
+.lumbar-pressure ul { display: grid; gap: 9px; list-style: none; padding: 0; margin: 10px 0; }
+.lumbar-pressure li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; }
+.lumbar-pressure strong { white-space: nowrap; }
+.lumbar-pressure meter { grid-column: 1 / -1; width: 100%; height: .8rem; }
+.lumbar-pressure p { margin: 0 0 5px; line-height: 1.4; }
 .mode-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
 .mode-tabs button { border: 1px solid #adcad4; border-radius: 9px; background: #f0f8fa; color: #20465b; padding: .68rem .94rem; font: inherit; font-weight: 700; cursor: pointer; }
 .mode-tabs button[aria-pressed="true"] { border-color: #155c69; background: #155c69; color: #fff; }

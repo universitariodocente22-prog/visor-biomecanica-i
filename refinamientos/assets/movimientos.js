@@ -86,6 +86,7 @@
     78: [flexion],
     88: curve,
     90: [['axial','Carga axial','Las flechas muestran la dirección de la carga sobre el segmento lumbar.','lateral'],
+      ['flexion-libre','Flexión sin carga externa','Observa la inclinación del segmento lumbar con la referencia de reposo al inicio del ciclo.','lateral'],
       ['flexion','Flexión con carga','La carga conserva su peso. Al alejarla, aumenta la distancia horizontal entre la referencia lumbar y la línea de acción del peso.','lateral']],
     94: [normal, costalJoints], 97: [normal, ['esfuerzo','Inspiración con esfuerzo','La caja torácica y el diafragma recorren una amplitud mayor.','oblicua'], ['forzada','Espiración forzada','El tórax reduce su volumen por debajo de la referencia de reposo en este esquema.','oblicua']], 99: [['normal','Respiración tranquila','Sigue las flechas del aire y del diafragma. La presión alveolar cambia respecto a la atmosférica durante el flujo. El volumen es máximo al final de la inspiración.','oblicua'], costalJoints],
     100: [
